@@ -8,7 +8,7 @@ def base64url_encode(data: bytes) -> str:
     return base64.urlsafe_b64encode(data).rstrip(b'=').decode('utf-8')
 
 def base64url_decode(data: str) -> bytes:
-    padding = '=' * (4 - (len(data) % 4))
+    padding = '=' * (4 - (len(data) % 4) % 4)
     return base64.urlsafe_b64decode(data + padding)
 
 def encode_jwt(payload: dict, secret_key: str) -> str:

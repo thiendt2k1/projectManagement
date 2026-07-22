@@ -111,11 +111,20 @@ def create_task():
 
     assignment_status = "Accepted" if str(assignee_id) == str(current_user.id) else "Pending"
 
+    if not start_date_str or not end_date_str:
+        return jsonify({"status": "error", "message": "Start date and end date are required."}), 400
+
+    try:
+        start_date = datetime.strptime(start_date_str, "%Y-%m-%dT%H:%M") if 'T' in start_date_str else datetime.strptime(start_date_str, "%Y-%m-%d %H:%M")
+        end_date = datetime.strptime(end_date_str, "%Y-%m-%dT%H:%M") if 'T' in end_date_str else datetime.strptime(end_date_str, "%Y-%m-%d %H:%M")
+    except (ValueError, TypeError):
+        return jsonify({"status": "error", "message": "Invalid date format. Use YYYY-MM-DDTHH:MM or YYYY-MM-DD HH:MM."}), 400
+
     task = Task(
         name=name,
-        start_date=datetime.strptime(start_date_str, "%Y-%m-%dT%H:%M") if 'T' in start_date_str else datetime.strptime(start_date_str, "%Y-%m-%d %H:%M"),
-        end_date=datetime.strptime(end_date_str, "%Y-%m-%dT%H:%M") if 'T' in end_date_str else datetime.strptime(end_date_str, "%Y-%m-%d %H:%M"),
-        original_end_date=datetime.strptime(end_date_str, "%Y-%m-%dT%H:%M") if 'T' in end_date_str else datetime.strptime(end_date_str, "%Y-%m-%d %H:%M"),
+        start_date=start_date,
+        end_date=end_date,
+        original_end_date=end_date,
         status="Pending",
         assignment_status=assignment_status,
         assignee_id=assignee_id,
@@ -205,9 +214,18 @@ def edit_task(task_id):
             if target_co and target_co.role in ['Admin', 'Manager']:
                 return jsonify({"error": "Staff members cannot assign tasks to Admins or Managers."}), 400
 
+    if not start_date_str or not end_date_str:
+        return jsonify({"status": "error", "message": "Start date and end date are required."}), 400
+
+    try:
+        start_date = datetime.strptime(start_date_str, "%Y-%m-%dT%H:%M") if 'T' in start_date_str else datetime.strptime(start_date_str, "%Y-%m-%d %H:%M")
+        end_date = datetime.strptime(end_date_str, "%Y-%m-%dT%H:%M") if 'T' in end_date_str else datetime.strptime(end_date_str, "%Y-%m-%d %H:%M")
+    except (ValueError, TypeError):
+        return jsonify({"status": "error", "message": "Invalid date format. Use YYYY-MM-DDTHH:MM or YYYY-MM-DD HH:MM."}), 400
+
     task.name = name
-    task.start_date = datetime.strptime(start_date_str, "%Y-%m-%dT%H:%M") if 'T' in start_date_str else datetime.strptime(start_date_str, "%Y-%m-%d %H:%M")
-    task.end_date = datetime.strptime(end_date_str, "%Y-%m-%dT%H:%M") if 'T' in end_date_str else datetime.strptime(end_date_str, "%Y-%m-%d %H:%M")
+    task.start_date = start_date
+    task.end_date = end_date
     task.notes = notes
     task.progress = progress
     task.modified_by_id = current_user.id
