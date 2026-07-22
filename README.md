@@ -11,7 +11,7 @@ This task-based project management system is designed to visualize projects onto
 ### Core Features:
 - **Concurrency**: Full support for multiple concurrent users working on task boards.
 - **Mobile Friendly**: Fully responsive design with touch-first accessibility.
-- **Light & Dark Theme Switch**: Instantly toggles between high-contrast light theme and glassmorphism dark theme (stored in `localStorage` for persistence).
+- **Light & Dark Theme Switch**: Instantly toggles between high-contrast light theme and glassmorphism dark theme (stored in `localStorage` for persistence, defaulting to browser/system preference on startup).
 - **Task Chat & Discussions**:
   - *Unified Task Chat*: Threaded messaging bubbles within each task drawer.
   - *Notification alerts*: Tagging team members using `@username` or `@everyone` triggers browser-level toast alerts (displayed for 20 seconds) and logs timestamps in the `Notification` table.
@@ -187,6 +187,18 @@ For new users to connect to the bot:
 ---
 
 ## 📝 Changelog
+
+### v3.5.0 - [2026-07-22]
+### Added
+- **Default Theme Browser Sync**: Configured Login, Register, Dashboard, and Gantt pages to detect and match the browser/system theme preference automatically if no storage token is set.
+- **Unified Task Exclusions**: Consolidated all gitignore patterns into the root `.gitignore` file (uncommenting IDE settings, adding OS-specific exclusions, ignoring node dependencies/build outputs) and whitelisted `requirements.txt`.
+- **Dynamic Task Filters**: Aligned active, completed, and deleted task filtering consistently across List, Kanban, and Calendar views.
+
+### Removed
+- **Upcoming Tasks View**: Removed the redundant "Upcoming Tasks" navigation tab and metric card from the dashboard system.
+
+### Fixed
+- **Google Calendar Dropdown Layering**: Resolved a Z-index overlapping issue by setting an isolated stacking context for the `.view-controls-bar` class, ensuring the dropdown stays on top of task cards.
 
 ### v3.4.0 - [2026-07-22]
 ### Added

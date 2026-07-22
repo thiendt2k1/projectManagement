@@ -23,10 +23,6 @@
         <span class="nav-icon">📋</span>
         <span class="nav-text">Active Tasks</span>
       </button>
-      <button class="nav-link" [class.active]="activeTab() === 'board' && activeView() === 'upcoming'" (click)="setTab('board'); setView('upcoming')">
-        <span class="nav-icon">⏳</span>
-        <span class="nav-text">Upcoming Tasks</span>
-      </button>
       <button class="nav-link" [class.active]="activeTab() === 'board' && activeView() === 'done'" (click)="setTab('board'); setView('done')">
         <span class="nav-icon">✅</span>
         <span class="nav-text">Completed Tasks</span>
@@ -140,13 +136,6 @@
           <div class="stat-info">
             <h3>{{ getPendingCount() }}</h3>
             <p>Pending Tasks</p>
-          </div>
-        </div>
-        <div class="stat-card upcoming glass-panel animate-fade-in">
-          <div class="stat-icon">🔔</div>
-          <div class="stat-info">
-            <h3>{{ getUpcomingCount() }}</h3>
-            <p>Upcoming / New</p>
           </div>
         </div>
         <div class="stat-card completed glass-panel animate-fade-in">

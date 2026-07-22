@@ -396,11 +396,9 @@ def get_tasks_list():
 
     if view == 'deleted':
         tasks = base_query.filter_by(is_deleted=1).all()
-    elif view == 'upcoming':
-        tasks = base_query.filter_by(is_deleted=0).filter((Task.status != 'Done') | (Task.assignment_status == 'Pending')).all()
     elif view == 'done':
         tasks = base_query.filter_by(is_deleted=0, status='Done').all()
-    else: # Active
+    else: # Active (fallback for 'upcoming' as well)
         if current_user.role == 'Staff':
             tasks = base_query.filter_by(is_deleted=0).filter(Task.assignment_status.in_(['Accepted', 'Pending'])).filter(Task.status != 'Done').all()
         else:

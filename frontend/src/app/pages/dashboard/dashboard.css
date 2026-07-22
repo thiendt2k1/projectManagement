@@ -1446,6 +1446,8 @@
 
 /* View controls bar */
 .view-controls-bar {
+  position: relative;
+  z-index: 15;
   display: flex;
   align-items: center;
   justify-content: space-between;
