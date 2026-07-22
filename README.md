@@ -188,10 +188,9 @@ For new users to connect to the bot:
 
 ## 📝 Changelog
 
-### v3.5.0 - [2026-07-22]
+### v3.4.1 - [2026-07-22]
 ### Added
 - **Default Theme Browser Sync**: Configured Login, Register, Dashboard, and Gantt pages to detect and match the browser/system theme preference automatically if no storage token is set.
-- **Unified Task Exclusions**: Consolidated all gitignore patterns into the root `.gitignore` file (uncommenting IDE settings, adding OS-specific exclusions, ignoring node dependencies/build outputs) and whitelisted `requirements.txt`.
 - **Dynamic Task Filters**: Aligned active, completed, and deleted task filtering consistently across List, Kanban, and Calendar views.
 
 ### Removed

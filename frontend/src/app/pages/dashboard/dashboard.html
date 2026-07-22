@@ -174,16 +174,16 @@
                 📅 Google Calendar ▾
               </button>
               @if (showCalendarMenu()) {
-                <div class="dropdown-menu glass-panel show-menu" style="position: absolute; right: 0; top: 100%; z-index: 1000; min-width: 180px; padding: 6px 0; margin-top: 5px; border-radius: var(--radius-sm); box-shadow: var(--shadow-lg); display: block; background: rgba(30, 30, 40, 0.95); border: 1px solid rgba(255,255,255,0.08);">
-                  <button class="dropdown-item" (click)="handleGoogleSyncClick()" style="display: block; width: 100%; text-align: left; background: none; border: none; padding: 8px 16px; color: var(--text-color); font-size: 0.85rem; cursor: pointer; transition: background 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.05)'" onmouseout="this.style.background='none'">
+                <div class="dropdown-menu glass-panel show-menu">
+                  <button class="dropdown-item" (click)="handleGoogleSyncClick()">
                     🔄 {{ authService.currentUser()?.google_connected ? 'Sync Events Now' : 'Connect & Sync' }}
                   </button>
-                  <button class="dropdown-item" (click)="downloadCalendarIcs()" style="display: block; width: 100%; text-align: left; background: none; border: none; padding: 8px 16px; color: var(--text-color); font-size: 0.85rem; cursor: pointer; transition: background 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.05)'" onmouseout="this.style.background='none'">
+                  <button class="dropdown-item" (click)="downloadCalendarIcs()">
                     📥 Export ICS File
                   </button>
                   @if (authService.currentUser()?.google_connected) {
-                    <div class="dropdown-divider" style="height: 1px; margin: 6px 0; overflow: hidden; background-color: rgba(255,255,255,0.08);"></div>
-                    <button class="dropdown-item text-danger" (click)="disconnectGoogleCalendar()" style="display: block; width: 100%; text-align: left; background: none; border: none; padding: 8px 16px; color: #ff6b6b; font-size: 0.85rem; cursor: pointer; transition: background 0.2s;" onmouseover="this.style.background='rgba(255,68,68,0.1)'" onmouseout="this.style.background='none'">
+                    <div class="dropdown-divider"></div>
+                    <button class="dropdown-item text-danger" (click)="disconnectGoogleCalendar()">
                       🔌 Disconnect Account
                     </button>
                   }
@@ -282,7 +282,22 @@
         </div>
       </div>
     } @else {
-      @if (viewMode() === 'list') {
+      @if (tasks().length === 0) {
+        <div class="glass-panel animate-fade-in" style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 60px 20px; text-align: center; min-height: 350px;">
+          <div class="empty-icon" style="font-size: 3.5rem; margin-bottom: 20px;">📭</div>
+          <h2 style="margin-bottom: 12px; font-weight: 600; font-size: 1.5rem; color: var(--text-color);">{{ activeView() === 'done' ? 'Not done Any task' : (activeView() === 'deleted' ? 'No deleted tasks found' : 'No active tasks found') }}</h2>
+          <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 28px; max-width: 400px;">
+            There are no tasks to display in the {{ activeView() }} view. You can create a new task or go back to active tasks.
+          </p>
+          <div style="display: flex; gap: 16px; justify-content: center; flex-wrap: wrap;">
+            <button class="btn btn-primary" (click)="openCreateTask()">➕ Create new task</button>
+            @if (activeView() !== 'active') {
+              <button class="btn btn-secondary" (click)="setView('active')">↩ Return to Active tasks</button>
+            }
+          </div>
+        </div>
+      } @else {
+        @if (viewMode() === 'list') {
         <!-- Normal Task List Tree Table -->
         <div class="glass-panel table-container animate-fade-in">
           <table class="task-table">
@@ -296,17 +311,7 @@
               </tr>
             </thead>
             <tbody>
-              @if (tasks().length === 0) {
-                <tr>
-                  <td colspan="5" class="empty-row">
-                    <div class="empty-state">
-                      <span class="empty-icon">📭</span>
-                      <p>No tasks found in this view.</p>
-                    </div>
-                  </td>
-                </tr>
-              } @else {
-                @for (task of getSortedTasks(); track task.id) {
+              @for (task of getSortedTasks(); track task.id) {
                   <tr [class.selected]="selectedTask()?.id === task.id" class="task-row">
                     <!-- Task Name with tree indentation -->
                     <td (click)="selectTask(task)" data-label="Task Name">
@@ -424,7 +429,6 @@
                     </tr>
                   }
                 }
-              }
             </tbody>
           </table>
         </div>
@@ -551,6 +555,7 @@
         </div>
       }
     }
+  }
   </main>
 
   <!-- Tap-to-dismiss Backdrop overlay for mobile drawer -->

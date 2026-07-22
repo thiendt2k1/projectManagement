@@ -1690,4 +1690,52 @@
   transform: scale(1.15);
 }
 
-
+/* Dropdown Menu styling for Google Calendar */
+.dropdown-menu {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  z-index: 1000;
+  min-width: 180px;
+  padding: 6px 0;
+  margin-top: 5px;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--glass-shadow);
+  display: block;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(10px);
+}
+.dropdown-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: none;
+  padding: 8px 16px;
+  color: var(--text-main);
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.dropdown-item:hover {
+  background: rgba(124, 58, 237, 0.08) !important;
+  color: var(--primary) !important;
+}
+body.light-theme .dropdown-item:hover {
+  background: rgba(124, 58, 237, 0.08) !important;
+  color: var(--primary) !important;
+}
+.dropdown-item.text-danger {
+  color: #ff6b6b;
+}
+.dropdown-item.text-danger:hover {
+  background: rgba(239, 68, 68, 0.08) !important;
+  color: #ef4444 !important;
+}
+.dropdown-divider {
+  height: 1px;
+  margin: 6px 0;
+  overflow: hidden;
+  background-color: var(--glass-border);
+}
