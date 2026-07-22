@@ -34,7 +34,12 @@ export class GanttComponent implements OnInit, AfterViewInit {
     
     // Load theme setting
     const savedTheme = localStorage.getItem('theme');
-    const isLight = savedTheme === 'light';
+    let isLight = false;
+    if (savedTheme) {
+      isLight = savedTheme === 'light';
+    } else {
+      isLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+    }
     if (isLight) {
       document.body.classList.add('light-theme');
     } else {

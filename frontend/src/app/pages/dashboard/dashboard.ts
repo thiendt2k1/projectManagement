@@ -172,13 +172,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     }
     
     // Load theme setting
-    const savedTheme = localStorage.getItem('theme');
-    const isLight = savedTheme === 'light';
-    if (isLight) {
-      document.body.classList.add('light-theme');
-    } else {
-      document.body.classList.remove('light-theme');
-    }
+    const isLight = document.body.classList.contains('light-theme');
     this.isLightTheme.set(isLight);
 
     this.loadTasks();
@@ -250,17 +244,10 @@ export class DashboardComponent implements OnInit, OnDestroy {
     return this.tasks().filter(t => t.status !== 'Done' && t.is_deleted === 0 && t.assignment_status !== 'Rejected').length;
   }
 
-  getUpcomingCount(): number {
-    const now = new Date();
-    return this.tasks().filter(t => 
-      t.status !== 'Done' && t.is_deleted === 0 &&
-      (t.assignment_status === 'Pending' || new Date(t.start_date) > now)
-    ).length;
-  }
-
   // Kanban view mapping (Pending, Working, Done, Incomplete)
   getKanbanTasks(status: string): Task[] {
-    return this.tasks().filter(t => t.status === status && t.is_deleted === 0);
+    const targetDeleted = this.activeView() === 'deleted' ? 1 : 0;
+    return this.tasks().filter(t => t.status === status && t.is_deleted === targetDeleted);
   }
 
   // Sorting by deadline flat listing (3A constraint: keep relationships, only sort visually)
@@ -318,10 +305,11 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   getTasksForDay(date: Date): Task[] {
     const dStr = date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
+    const targetDeleted = this.activeView() === 'deleted' ? 1 : 0;
     return this.tasks().filter(t => {
       const startStr = t.start_date.split('T')[0];
       const endStr = t.end_date.split('T')[0];
-      return dStr >= startStr && dStr <= endStr && t.is_deleted === 0;
+      return dStr >= startStr && dStr <= endStr && t.is_deleted === targetDeleted;
     });
   }
 
