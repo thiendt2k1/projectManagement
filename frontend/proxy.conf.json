@@ -1,0 +1,67 @@
+{
+  "/login": {
+    "target": "http://localhost:5000",
+    "secure": false,
+    "logLevel": "debug"
+  },
+  "/register": {
+    "target": "http://localhost:5000",
+    "secure": false,
+    "logLevel": "debug"
+  },
+  "/logout": {
+    "target": "http://localhost:5000",
+    "secure": false,
+    "logLevel": "debug"
+  },
+  "/api": {
+    "target": "http://localhost:5000",
+    "secure": false,
+    "logLevel": "debug"
+  },
+  "/uploads": {
+    "target": "http://localhost:5000",
+    "secure": false,
+    "logLevel": "debug"
+  },
+  "/create_task": {
+    "target": "http://localhost:5000",
+    "secure": false,
+    "logLevel": "debug"
+  },
+  "/edit_task": {
+    "target": "http://localhost:5000",
+    "secure": false,
+    "logLevel": "debug"
+  },
+  "/toggle_done": {
+    "target": "http://localhost:5000",
+    "secure": false,
+    "logLevel": "debug"
+  },
+  "/assignment_action": {
+    "target": "http://localhost:5000",
+    "secure": false,
+    "logLevel": "debug"
+  },
+  "/mark_done": {
+    "target": "http://localhost:5000",
+    "secure": false,
+    "logLevel": "debug"
+  },
+  "/delete_task": {
+    "target": "http://localhost:5000",
+    "secure": false,
+    "logLevel": "debug"
+  },
+  "/restore_task": {
+    "target": "http://localhost:5000",
+    "secure": false,
+    "logLevel": "debug"
+  },
+  "/update_dates": {
+    "target": "http://localhost:5000",
+    "secure": false,
+    "logLevel": "debug"
+  }
+}

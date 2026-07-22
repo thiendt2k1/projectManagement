@@ -1,0 +1,73 @@
+<div class="dashboard-wrapper">
+  <!-- 1. Left Sidebar (Collapsible on Mobile) -->
+  <aside class="sidebar glass-panel">
+    <div class="sidebar-header">
+      <div class="sidebar-logo">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2m-6 9 2 2 4-4" />
+        </svg>
+        <span>PM Panel</span>
+      </div>
+      <div class="user-profile">
+        <div class="user-avatar">{{ authService.currentUser()?.username?.substring(0, 2)?.toUpperCase() }}</div>
+        <div class="user-meta">
+          <div class="username">{{ authService.currentUser()?.username }}</div>
+          <div class="role-badge" [class]="authService.currentUser()?.role?.toLowerCase()">{{ authService.currentUser()?.role }}</div>
+        </div>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-title">Task Views</div>
+      <a class="nav-link" routerLink="/dashboard">
+        <span class="nav-icon">📋</span>
+        <span class="nav-text">Active Tasks</span>
+      </a>
+
+      <div class="nav-separator"></div>
+      <div class="nav-title">Visualizations</div>
+      <button class="nav-link active">
+        <span class="nav-icon">📊</span>
+        <span class="nav-text">Gantt Timeline</span>
+      </button>
+
+      <div class="nav-separator"></div>
+      <div class="nav-title">Preferences</div>
+      <button class="nav-link" (click)="toggleTheme()">
+        <span class="nav-icon">{{ isLightTheme() ? '🌙' : '☀️' }}</span>
+        <span class="nav-text">{{ isLightTheme() ? 'Dark Mode' : 'Light Mode' }}</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <button class="btn btn-secondary w-full" (click)="logout()" title="Sign Out">
+        <span>🚪</span>
+        <span class="nav-text">Sign Out</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- 2. Main Content Area -->
+  <main class="main-content">
+    <header class="content-header">
+      <div class="header-title">
+        <h1>Gantt Timeline Chart</h1>
+        <p class="mobile-hide">Interactive project schedules, dependencies and deadline audits</p>
+      </div>
+      <div class="header-actions">
+        <div class="btn-group">
+          <button class="btn btn-secondary" [class.active]="viewMode() === 'Day'" (click)="changeViewMode('Day')">Day</button>
+          <button class="btn btn-secondary" [class.active]="viewMode() === 'Week'" (click)="changeViewMode('Week')">Week</button>
+          <button class="btn btn-secondary" [class.active]="viewMode() === 'Month'" (click)="changeViewMode('Month')">Month</button>
+        </div>
+        <button class="btn btn-primary" routerLink="/dashboard">Back to Board</button>
+      </div>
+    </header>
+
+    <div class="glass-panel gantt-chart-wrapper">
+      <div class="gantt-svg-container">
+        <svg id="gantt-svg"></svg>
+      </div>
+    </div>
+  </main>
+</div>

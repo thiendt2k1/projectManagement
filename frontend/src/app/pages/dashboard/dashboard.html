@@ -1,0 +1,983 @@
+<div class="dashboard-wrapper">
+  <!-- 1. Left Sidebar (Collapsible on Mobile) -->
+  <aside class="sidebar glass-panel">
+    <div class="sidebar-header">
+      <div class="sidebar-logo">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2m-6 9 2 2 4-4" />
+        </svg>
+        <span>PM Panel</span>
+      </div>
+      <div class="user-profile">
+        <div class="user-avatar">{{ authService.currentUser()?.username?.substring(0, 2)?.toUpperCase() }}</div>
+        <div class="user-meta">
+          <div class="username">{{ authService.currentUser()?.username }}</div>
+          <div class="role-badge" [class]="authService.currentUser()?.role?.toLowerCase()">{{ authService.currentUser()?.role }}</div>
+        </div>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-title">Task Board</div>
+      <button class="nav-link" [class.active]="activeTab() === 'board' && activeView() === 'active'" (click)="setTab('board'); setView('active')">
+        <span class="nav-icon">📋</span>
+        <span class="nav-text">Active Tasks</span>
+      </button>
+      <button class="nav-link" [class.active]="activeTab() === 'board' && activeView() === 'upcoming'" (click)="setTab('board'); setView('upcoming')">
+        <span class="nav-icon">⏳</span>
+        <span class="nav-text">Upcoming Tasks</span>
+      </button>
+      <button class="nav-link" [class.active]="activeTab() === 'board' && activeView() === 'done'" (click)="setTab('board'); setView('done')">
+        <span class="nav-icon">✅</span>
+        <span class="nav-text">Completed Tasks</span>
+      </button>
+      <button class="nav-link" [class.active]="activeTab() === 'board' && activeView() === 'deleted'" (click)="setTab('board'); setView('deleted')">
+        <span class="nav-icon">🗑️</span>
+        <span class="nav-text">Deleted Tasks</span>
+      </button>
+
+      <div class="nav-separator"></div>
+      <div class="nav-title">Visualizations</div>
+      <a class="nav-link" routerLink="/gantt">
+        <span class="nav-icon">📊</span>
+        <span class="nav-text">Gantt Timeline</span>
+      </a>
+
+      @if (authService.isAdmin()) {
+        <div class="nav-separator"></div>
+        <div class="nav-title">Administration</div>
+        <button class="nav-link" [class.active]="activeTab() === 'admin'" (click)="setTab('admin')">
+          <span class="nav-icon">🛡️</span>
+          <span class="nav-text">User Management</span>
+        </button>
+      }
+    </nav>
+
+    <div class="sidebar-footer">
+      <button class="btn btn-secondary w-full" (click)="logout()" title="Sign Out">
+        <span>🚪</span>
+        <span class="nav-text">Sign Out</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- 2. Main Content Area -->
+  <main class="main-content">
+    <!-- Alert notifications (Placed at top to avoid layout breaks) -->
+    <div class="alert-container">
+      @if (errorMessage()) {
+        <div class="toast toast-danger">{{ errorMessage() }}</div>
+      }
+      @if (successMessage()) {
+        <div class="toast toast-success">{{ successMessage() }}</div>
+      }
+    </div>
+
+    <header class="content-header">
+      <div class="header-title">
+        @if (activeTab() === 'admin') {
+          <h1>User Management</h1>
+          <p class="mobile-hide">Configure user details, assign managers, and update roles</p>
+        } @else {
+          <h1>Tasks Board</h1>
+          <p class="mobile-hide">Hospital 115 System — {{ activeView() | titlecase }} View</p>
+        }
+      </div>
+
+      <!-- Right Header Actions (Unified popovers & actions) -->
+      <div class="header-actions">
+        <!-- Notification Dropdown -->
+        <div class="notif-dropdown-wrapper">
+          <button type="button" class="icon-btn notif-btn" (click)="toggleNotifDropdown($event)" title="Notifications">
+            🔔
+            @if (getUnreadCount() > 0) {
+              <span class="notif-badge">{{ getUnreadCount() }}</span>
+            }
+          </button>
+          
+          @if (showNotifDropdown()) {
+            <div class="notif-dropdown glass-panel" (click)="$event.stopPropagation()">
+              <div class="notif-dropdown-header">
+                <h4>Notifications</h4>
+                @if (getUnreadCount() > 0) {
+                  <button class="btn btn-secondary btn-sm" (click)="markAllNotificationsRead()">Mark all read</button>
+                }
+              </div>
+              <div class="notif-dropdown-list">
+                @for (n of notifications(); track n.id) {
+                  <div class="notif-dropdown-item" [class.unread]="!n.read_at" (click)="selectTaskFromNotification(n)">
+                    <div class="notif-item-header">
+                      <span class="notif-sender">@{{ n.sender }}</span>
+                      <span class="notif-time">{{ n.timestamp | date:'dd/MM HH:mm' }}</span>
+                    </div>
+                    <p class="notif-body">tagged you in: <strong>{{ n.task_name }}</strong></p>
+                  </div>
+                } @empty {
+                  <p class="empty-text">No notifications found.</p>
+                }
+              </div>
+            </div>
+          }
+        </div>
+
+        <!-- Theme Toggle -->
+        <button type="button" class="icon-btn theme-toggle-btn" (click)="toggleTheme()" title="Toggle Theme">
+          <span>{{ isLightTheme() ? '🌙' : '☀️' }}</span>
+        </button>
+
+        <!-- Quick Create Task button for Bosses -->
+        @if (authService.isAdmin() || authService.isManager()) {
+          <button type="button" class="btn btn-primary header-create-btn" (click)="openCreateTask()">+ New Task</button>
+        }
+      </div>
+    </header>
+
+    @if (activeTab() === 'board') {
+      <!-- Dashboard Status Metrics Cards -->
+      <div class="dashboard-stats-grid mb-4">
+        <div class="stat-card pending glass-panel animate-fade-in">
+          <div class="stat-icon">⏳</div>
+          <div class="stat-info">
+            <h3>{{ getPendingCount() }}</h3>
+            <p>Pending Tasks</p>
+          </div>
+        </div>
+        <div class="stat-card upcoming glass-panel animate-fade-in">
+          <div class="stat-icon">🔔</div>
+          <div class="stat-info">
+            <h3>{{ getUpcomingCount() }}</h3>
+            <p>Upcoming / New</p>
+          </div>
+        </div>
+        <div class="stat-card completed glass-panel animate-fade-in">
+          <div class="stat-icon">✅</div>
+          <div class="stat-info">
+            <h3>{{ getCompletedCount() }}</h3>
+            <p>Completed Tasks</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Extended Views Controls: Kanban / Calendar / List & Sorting & Calendar export/sync -->
+      <div class="view-controls-bar glass-panel mb-4">
+        <div class="view-toggles">
+          <button class="btn btn-secondary btn-sm" [class.btn-primary]="viewMode() === 'list'" (click)="setViewMode('list')">📋 List View</button>
+          <button class="btn btn-secondary btn-sm" [class.btn-primary]="viewMode() === 'kanban'" (click)="setViewMode('kanban')">🗂️ Kanban View</button>
+          <button class="btn btn-secondary btn-sm" [class.btn-primary]="viewMode() === 'calendar'" (click)="setViewMode('calendar')">📅 Calendar View</button>
+        </div>
+
+        <div class="view-actions-right">
+          <!-- Sort controls -->
+          @if (viewMode() === 'list') {
+            <div class="sort-selector">
+              <label for="sortBySelect" class="form-label" style="display:inline; margin-right:8px; text-transform:none;">Sort by:</label>
+              <select id="sortBySelect" [ngModel]="sortBy()" (ngModelChange)="sortBy.set($event)" class="form-control form-control-sm" style="display:inline-block; width:120px;">
+                <option value="id">Hierarchy</option>
+                <option value="deadline">Deadline</option>
+              </select>
+            </div>
+          }
+
+          <!-- Google Calendar Integration Dropdown -->
+          <div class="calendar-integration-btns">
+            <div class="dropdown calendar-dropdown" style="position: relative; display: inline-block;">
+              <button class="btn btn-primary btn-sm dropdown-toggle" (click)="toggleCalendarMenu($event)" title="Google Calendar Actions">
+                📅 Google Calendar ▾
+              </button>
+              @if (showCalendarMenu()) {
+                <div class="dropdown-menu glass-panel show-menu" style="position: absolute; right: 0; top: 100%; z-index: 1000; min-width: 180px; padding: 6px 0; margin-top: 5px; border-radius: var(--radius-sm); box-shadow: var(--shadow-lg); display: block; background: rgba(30, 30, 40, 0.95); border: 1px solid rgba(255,255,255,0.08);">
+                  <button class="dropdown-item" (click)="handleGoogleSyncClick()" style="display: block; width: 100%; text-align: left; background: none; border: none; padding: 8px 16px; color: var(--text-color); font-size: 0.85rem; cursor: pointer; transition: background 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.05)'" onmouseout="this.style.background='none'">
+                    🔄 {{ authService.currentUser()?.google_connected ? 'Sync Events Now' : 'Connect & Sync' }}
+                  </button>
+                  <button class="dropdown-item" (click)="downloadCalendarIcs()" style="display: block; width: 100%; text-align: left; background: none; border: none; padding: 8px 16px; color: var(--text-color); font-size: 0.85rem; cursor: pointer; transition: background 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.05)'" onmouseout="this.style.background='none'">
+                    📥 Export ICS File
+                  </button>
+                  @if (authService.currentUser()?.google_connected) {
+                    <div class="dropdown-divider" style="height: 1px; margin: 6px 0; overflow: hidden; background-color: rgba(255,255,255,0.08);"></div>
+                    <button class="dropdown-item text-danger" (click)="disconnectGoogleCalendar()" style="display: block; width: 100%; text-align: left; background: none; border: none; padding: 8px 16px; color: #ff6b6b; font-size: 0.85rem; cursor: pointer; transition: background 0.2s;" onmouseover="this.style.background='rgba(255,68,68,0.1)'" onmouseout="this.style.background='none'">
+                      🔌 Disconnect Account
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+
+    @if (activeTab() === 'admin') {
+      <!-- Admin User Management Panel -->
+      <div class="glass-panel admin-panel-container">
+        <div class="admin-controls-grid">
+          <!-- Left: Subordinate Assignment Panel -->
+          <div class="admin-assign-box">
+            <h3>Assign Subordinates to Manager</h3>
+            <div class="form-group">
+              <label class="form-label" for="managerSelect">Select Manager/Admin</label>
+              <select id="managerSelect" [(ngModel)]="selectedManagerId" class="form-control">
+                @for (m of getManagers(); track m.id) {
+                  <option [value]="m.id">{{ m.username }} ({{ m.role }})</option>
+                }
+              </select>
+            </div>
+            
+            <div class="form-group">
+              <label class="form-label" for="adminCodeVerify">Confirm Admin Passcode</label>
+              <input id="adminCodeVerify" type="password" [(ngModel)]="adminCodeInput" class="form-control" placeholder="Enter admin passcode" />
+            </div>
+
+            <div class="form-group">
+              <button class="btn btn-primary mt-2" (click)="saveSubordinates()">Save Subordinates Assignment</button>
+            </div>
+          </div>
+
+          <!-- Right: User List & Subordinate Checkboxes -->
+          <div class="admin-user-list-box">
+            <div class="search-header">
+              <h3>Subordinate List for Selected Manager</h3>
+              <input type="text" [(ngModel)]="adminSearchText" class="form-control search-input" placeholder="Search users by name or email..." />
+            </div>
+
+            <div class="subordinates-checklist">
+              @for (u of getFilteredAdminUsers(); track u.id) {
+                @if (u.id !== selectedManagerId) {
+                  <label class="checklist-item">
+                    <input type="checkbox" [checked]="isSubordinate(u.id)" (change)="toggleSubordinate(u.id, $event)" />
+                    <div class="user-checklist-meta">
+                      <span class="user-chk-name">{{ u.username }}</span>
+                      <span class="user-chk-sub">{{ u.email }} | Role: <strong>{{ u.role }}</strong></span>
+                      @if (u.manager_username) {
+                        <span class="user-chk-mgr">Current Manager: {{ u.manager_username }}</span>
+                      }
+                    </div>
+                  </label>
+                }
+              }
+            </div>
+          </div>
+        </div>
+
+        <div class="nav-separator"></div>
+
+        <!-- Global Users List Table -->
+        <div class="admin-table-header mt-4">
+          <h3>Registered Users List</h3>
+        </div>
+        <div class="table-container">
+          <table class="task-table mt-2">
+            <thead>
+              <tr>
+                <th>Username</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Manager</th>
+                <th class="text-right">Administrative Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (u of adminUsers(); track u.id) {
+                <tr>
+                  <td><strong>{{ u.username }}</strong></td>
+                  <td>{{ u.email }}</td>
+                  <td><span class="role-badge" [class]="u.role.toLowerCase()">{{ u.role }}</span></td>
+                  <td>{{ u.manager_username || 'None' }}</td>
+                  <td class="text-right">
+                    <button class="btn btn-secondary btn-sm mr-2" (click)="openPasswordReset(u.id)">Reset Password</button>
+                    <button class="btn btn-danger btn-sm" [disabled]="u.id === authService.currentUser()?.id" (click)="openUserDelete(u.id)">Delete User</button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    } @else {
+      @if (viewMode() === 'list') {
+        <!-- Normal Task List Tree Table -->
+        <div class="glass-panel table-container animate-fade-in">
+          <table class="task-table">
+            <thead>
+              <tr>
+                <th>Task Name</th>
+                <th>Dates</th>
+                <th>Assignees</th>
+                <th>Progress / Status</th>
+                <th class="text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @if (tasks().length === 0) {
+                <tr>
+                  <td colspan="5" class="empty-row">
+                    <div class="empty-state">
+                      <span class="empty-icon">📭</span>
+                      <p>No tasks found in this view.</p>
+                    </div>
+                  </td>
+                </tr>
+              } @else {
+                @for (task of getSortedTasks(); track task.id) {
+                  <tr [class.selected]="selectedTask()?.id === task.id" class="task-row">
+                    <!-- Task Name with tree indentation -->
+                    <td (click)="selectTask(task)" data-label="Task Name">
+                      <div class="task-title-cell" [style.padding-left.px]="(task.tree_depth || 0) * 20">
+                        @if ((task.tree_depth || 0) > 0) {
+                          <span class="tree-line">↳</span>
+                        }
+                        <span class="task-name" [class.line-through]="task.status === 'Done'">{{ task.name }}</span>
+                        @if (task.parent_name) {
+                          <span class="parent-label">Subtask of: {{ task.parent_name }}</span>
+                        }
+                      </div>
+                    </td>
+                    
+                    <!-- Dates -->
+                    <td (click)="selectTask(task)" data-label="Dates">
+                      <div class="date-cell">
+                        <span>{{ task.start_date | date:'dd/MM/yyyy HH:mm' }}</span>
+                        <span class="date-arrow">➔</span>
+                        <span [class.overdue]="task.status !== 'Done' && task.end_date > task.original_end_date">
+                          {{ task.end_date | date:'dd/MM/yyyy HH:mm' }}
+                        </span>
+                      </div>
+                    </td>
+
+                    <!-- Assignees (Primary + Co-Assignees) -->
+                    <td (click)="selectTask(task)" data-label="Assignees">
+                      <div class="assignee-cell-stack">
+                        <div class="assignee-cell" title="Primary Assignee">
+                          <span class="avatar-sm">{{ task.assignee?.substring(0, 2)?.toUpperCase() || 'NA' }}</span>
+                          <span>{{ task.assignee || 'Unassigned' }}</span>
+                        </div>
+                        @if (task.co_assignees && (task.co_assignees?.length ?? 0) > 0) {
+                          <div class="co-assignees-avatars">
+                            @for (co of task.co_assignees; track co.id) {
+                              <span class="avatar-sm co-avatar" [title]="'Co-assigned: ' + co.username">{{ co.username.substring(0,2).toUpperCase() }}</span>
+                            }
+                          </div>
+                        }
+                      </div>
+                    </td>
+
+                    <!-- Progress / Status -->
+                    <td (click)="selectTask(task)" data-label="Progress / Status">
+                      <div class="progress-container">
+                        <div class="progress-bar-wrapper">
+                          <div class="progress-bar" [style.width.%]="task.progress" [class]="task.status.toLowerCase()"></div>
+                        </div>
+                        <div class="progress-status">
+                          <span class="progress-percentage">{{ task.progress }}%</span>
+                          <span class="badge" [class]="'badge-' + task.status.toLowerCase()">{{ task.status }}</span>
+                        </div>
+                      </div>
+                    </td>
+
+                    <!-- Actions -->
+                    <td class="text-right actions-cell" data-label="Actions">
+                      @if (task.is_deleted === 0) {
+                        <!-- Toggle Complete -->
+                        @if (authService.isAdmin() || authService.isManager() || authService.currentUser()?.id === task.assignee_id || (task.co_assignees && (task.co_assignees?.some(co => co.id === authService.currentUser()?.id) ?? false))) {
+                          <button class="action-btn check-btn" (click)="toggleDone(task)" title="Toggle status Done/Working">
+                            @if (task.status === 'Done') {
+                              ↩️
+                            } @else {
+                              ✓
+                            }
+                          </button>
+                        }
+
+                        <!-- Staff Assignment Action -->
+                        @if (authService.currentUser()?.id === task.assignee_id && task.assignment_status === 'Pending') {
+                          <button class="action-btn accept-btn" (click)="acceptAssignment(task)" title="Accept Assignment">👍</button>
+                          <button class="action-btn reject-btn" (click)="rejectAssignment(task)" title="Reject Assignment">👎</button>
+                        }
+
+                        <!-- Delete Trigger -->
+                        @if (authService.isAdmin() || authService.isManager()) {
+                          <button class="action-btn delete-btn" (click)="confirmDelete(task.id)" title="Delete Task">🗑️</button>
+                        }
+                      } @else {
+                        @if (authService.isAdmin() || authService.isManager()) {
+                          <button class="btn btn-secondary btn-sm" (click)="restoreTask(task)">Restore</button>
+                        }
+                      }
+                    </td>
+                  </tr>
+
+                  <!-- Nested Delete Confirmation Row -->
+                  @if (showDeleteConfirm() === task.id) {
+                    <tr class="confirm-delete-row">
+                      <td colspan="5">
+                        <div class="confirm-delete-box glass-panel">
+                          <p>Are you sure you want to soft delete the task <strong>"{{ task.name }}"</strong>?</p>
+                          
+                          <div class="confirm-options">
+                            <label class="checkbox-container">
+                              <input type="checkbox" [(ngModel)]="deleteSubtasks" />
+                              Delete all nested subtasks recursively
+                            </label>
+
+                            @if (authService.isAdmin()) {
+                              <div class="admin-input-group">
+                                <label for="adminCodeInput">Admin Security Code:</label>
+                                <input id="adminCodeInput" type="password" [(ngModel)]="adminCode" class="form-control" placeholder="Required for admin delete" />
+                              </div>
+                            }
+                          </div>
+
+                          <div class="confirm-buttons">
+                            <button class="btn btn-danger" (click)="deleteTask(task.id)">Confirm Delete</button>
+                            <button class="btn btn-secondary" (click)="cancelDelete()">Cancel</button>
+                          </div>
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else if (viewMode() === 'kanban') {
+        <!-- Kanban View Container -->
+        <div class="kanban-board-container animate-fade-in">
+          <!-- Pending Column -->
+          <div class="kanban-column glass-panel">
+            <div class="kanban-column-header bg-pending">
+              <h4>Pending</h4>
+              <span class="kanban-count">{{ getKanbanTasks('Pending').length }}</span>
+            </div>
+            <div class="kanban-cards-list">
+              @for (task of getKanbanTasks('Pending'); track task.id) {
+                <div class="kanban-card glass-panel" (click)="selectTask(task)">
+                  <h5>{{ task.name }}</h5>
+                  <p class="kanban-dates">{{ task.start_date | date:'dd/MM/yyyy' }} to {{ task.end_date | date:'dd/MM/yyyy' }}</p>
+                  <div class="kanban-footer">
+                    <span class="avatar-sm">{{ task.assignee?.substring(0, 2)?.toUpperCase() || 'NA' }}</span>
+                    <span class="kanban-progress">{{ task.progress }}%</span>
+                  </div>
+                </div>
+              } @empty {
+                <p class="empty-text">No pending tasks.</p>
+              }
+            </div>
+          </div>
+
+          <!-- Working Column -->
+          <div class="kanban-column glass-panel">
+            <div class="kanban-column-header bg-working">
+              <h4>Working</h4>
+              <span class="kanban-count">{{ getKanbanTasks('Working').length }}</span>
+            </div>
+            <div class="kanban-cards-list">
+              @for (task of getKanbanTasks('Working'); track task.id) {
+                <div class="kanban-card glass-panel" (click)="selectTask(task)">
+                  <h5>{{ task.name }}</h5>
+                  <p class="kanban-dates">{{ task.start_date | date:'dd/MM/yyyy' }} to {{ task.end_date | date:'dd/MM/yyyy' }}</p>
+                  <div class="kanban-footer">
+                    <span class="avatar-sm">{{ task.assignee?.substring(0, 2)?.toUpperCase() || 'NA' }}</span>
+                    <span class="kanban-progress">{{ task.progress }}%</span>
+                  </div>
+                </div>
+              } @empty {
+                <p class="empty-text">No working tasks.</p>
+              }
+            </div>
+          </div>
+
+          <!-- Done Column -->
+          <div class="kanban-column glass-panel">
+            <div class="kanban-column-header bg-done">
+              <h4>Done</h4>
+              <span class="kanban-count">{{ getKanbanTasks('Done').length }}</span>
+            </div>
+            <div class="kanban-cards-list">
+              @for (task of getKanbanTasks('Done'); track task.id) {
+                <div class="kanban-card glass-panel" (click)="selectTask(task)">
+                  <h5>{{ task.name }}</h5>
+                  <p class="kanban-dates">{{ task.start_date | date:'dd/MM/yyyy' }} to {{ task.end_date | date:'dd/MM/yyyy' }}</p>
+                  <div class="kanban-footer">
+                    <span class="avatar-sm">{{ task.assignee?.substring(0, 2)?.toUpperCase() || 'NA' }}</span>
+                    <span class="kanban-progress">{{ task.progress }}%</span>
+                  </div>
+                </div>
+              } @empty {
+                <p class="empty-text">No completed tasks.</p>
+              }
+            </div>
+          </div>
+
+          <!-- Incomplete Column -->
+          <div class="kanban-column glass-panel">
+            <div class="kanban-column-header bg-incomplete">
+              <h4>Incomplete</h4>
+              <span class="kanban-count">{{ getKanbanTasks('Incomplete').length }}</span>
+            </div>
+            <div class="kanban-cards-list">
+              @for (task of getKanbanTasks('Incomplete'); track task.id) {
+                <div class="kanban-card glass-panel" (click)="selectTask(task)">
+                  <h5>{{ task.name }}</h5>
+                  <p class="kanban-dates">{{ task.start_date | date:'dd/MM/yyyy' }} to {{ task.end_date | date:'dd/MM/yyyy' }}</p>
+                  <div class="kanban-footer">
+                    <span class="avatar-sm">{{ task.assignee?.substring(0, 2)?.toUpperCase() || 'NA' }}</span>
+                    <span class="kanban-progress">{{ task.progress }}%</span>
+                  </div>
+                </div>
+              } @empty {
+                <p class="empty-text">No incomplete tasks.</p>
+              }
+            </div>
+          </div>
+        </div>
+      } @else if (viewMode() === 'calendar') {
+        <!-- Calendar View Container -->
+        <div class="calendar-view-container glass-panel animate-fade-in">
+          <div class="calendar-header mb-3">
+            <div class="calendar-controls">
+              <button class="btn btn-secondary btn-sm" [class.btn-primary]="calendarMode() === 'prev-month'" (click)="setCalendarMode('prev-month')">Previous Month</button>
+              <button class="btn btn-secondary btn-sm" [class.btn-primary]="calendarMode() === 'current-month'" (click)="setCalendarMode('current-month')">Current Month</button>
+              <button class="btn btn-secondary btn-sm" [class.btn-primary]="calendarMode() === 'month-from-today'" (click)="setCalendarMode('month-from-today')">Next 30 Days (Default)</button>
+              <button class="btn btn-secondary btn-sm" [class.btn-primary]="calendarMode() === 'current-week'" (click)="setCalendarMode('current-week')">Current Week</button>
+            </div>
+          </div>
+
+          <div class="calendar-grid">
+            @for (day of calendarDays(); track day.getTime()) {
+              <div class="calendar-day-box glass-panel" [class.today-box]="(day | date:'ddMMyyyy') === (todayDate | date:'ddMMyyyy')">
+                <div class="calendar-day-header">
+                  <span class="calendar-day-num">{{ day | date:'dd/MM' }}</span>
+                  <span class="calendar-day-name">{{ day | date:'EEE' }}</span>
+                </div>
+                <div class="calendar-day-tasks-list">
+                  @for (t of getTasksForDay(day); track t.id) {
+                    <div class="calendar-task-tag" [class]="'tag-' + t.status.toLowerCase()" (click)="selectTask(t)" [title]="t.name">
+                      {{ t.name }}
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      }
+    }
+  </main>
+
+  <!-- Tap-to-dismiss Backdrop overlay for mobile drawer -->
+  @if (selectedTask() || isCreatingTask() || isEditingTask()) {
+    <div class="drawer-backdrop" (click)="selectedTask.set(null); isCreatingTask.set(false); isEditingTask.set(false);"></div>
+  }
+
+  <!-- 3. Right Details Drawer / Chat Panel -->
+  @if (selectedTask()) {
+    <aside class="details-drawer glass-panel" (paste)="onPaste($event)">
+      <div class="drawer-header">
+        <h3>Task Details</h3>
+        <button class="close-btn" (click)="selectedTask.set(null)">×</button>
+      </div>
+
+      <div class="drawer-content">
+        <div class="task-info-block">
+          <h2>{{ selectedTask()?.name }}</h2>
+          <div class="task-status-row">
+            <span class="badge" [class]="'badge-' + selectedTask()?.status?.toLowerCase()">{{ selectedTask()?.status }}</span>
+            <span>Progress: {{ selectedTask()?.progress }}%</span>
+          </div>
+          @if (selectedTask()?.parent_name && selectedTask()?.parent_name !== 'None') {
+            <div class="task-meta-item">
+              <span class="meta-label">Parent Task:</span>
+              <span class="meta-value">{{ selectedTask()?.parent_name }}</span>
+            </div>
+          }
+          <div class="task-meta-item">
+            <span class="meta-label">Primary Assignee:</span>
+            <span class="meta-value">{{ selectedTask()?.assignee }}</span>
+          </div>
+          @if (selectedTask()?.co_assignees && (selectedTask()?.co_assignees?.length ?? 0) > 0) {
+            <div class="task-meta-item">
+              <span class="meta-label">Co-Assignees:</span>
+              <div class="co-assignees-list">
+                @for (co of selectedTask()?.co_assignees; track co.id) {
+                  <span class="co-assignee-tag">{{ co.username }}</span>
+                }
+              </div>
+            </div>
+          }
+          <div class="task-meta-item">
+            <span class="meta-label">Dates:</span>
+            <span class="meta-value">{{ selectedTask()?.start_date | date:'dd/MM/yyyy HH:mm' }} to {{ selectedTask()?.end_date | date:'dd/MM/yyyy HH:mm' }}</span>
+          </div>
+        </div>
+
+        <!-- Notes / Description -->
+        <div class="drawer-section">
+          <h4>Notes & Auditing</h4>
+          <p class="notes-text" style="margin-bottom: 12px;">{{ selectedTask()?.notes || 'No description provided.' }}</p>
+          <p class="notes-text" style="font-family: monospace; font-size: 0.72rem; color: var(--text-muted); margin-bottom: 12px; background: rgba(0,0,0,0.15); padding: 4px 8px; border-radius: 4px; display: inline-block;">
+            UUID: {{ selectedTask()?.uuid }}
+          </p>
+          <div style="font-size: 0.8rem; color: var(--text-muted); display: flex; flex-direction: column; gap: 4px; border-top: 1px solid rgba(255,255,255,0.04); padding-top: 10px;">
+            <div><strong>Created:</strong> {{ selectedTask()?.created_at }} by @{{ selectedTask()?.created_by || 'System' }}</div>
+            @if (selectedTask()?.modified_at) {
+              <div><strong>Last Modified:</strong> {{ selectedTask()?.modified_at }} by @{{ selectedTask()?.modified_by }}</div>
+            }
+          </div>
+        </div>
+
+        <!-- Files Attachments with Drag & Drop Zone -->
+        <div class="drawer-section file-dropzone" 
+             (dragover)="onDragOver($event)" 
+             (dragleave)="onDragLeave()" 
+             (drop)="onDrop($event)"
+             [class.drag-over]="isDraggingFile">
+          
+          <div class="attachments-header">
+            <h4>Attachments</h4>
+            <span class="drop-hint">(Drag & Drop or Paste from Clipboard here)</span>
+          </div>
+
+          <ul class="file-list">
+            @for (file of selectedTask()?.files; track file.id) {
+              <li>
+                @if (editingFileId() === file.id) {
+                  <div class="file-rename-form">
+                    <input type="text" [(ngModel)]="renameInputText" class="form-control form-control-sm" style="display: inline-block; width: 140px; margin-right: 6px; padding: 2px 6px;" />
+                    <button class="btn btn-primary btn-sm px-2 py-1" (click)="submitRenameFile(file)">Save</button>
+                    <button class="btn btn-secondary btn-sm px-2 py-1" (click)="cancelRenameFile()">Cancel</button>
+                  </div>
+                } @else {
+                  <div class="file-info">
+                    <span class="file-icon">📄</span>
+                    <a [href]="'/uploads/' + file.filename" target="_blank" [download]="file.display_name">{{ file.display_name || file.filename.split('_').slice(1).join('_') || file.filename }}</a>
+                    <span class="file-uploader-tag">by {{ file.uploader }}</span>
+                    @if (authService.isAdmin() || authService.isManager() || file.uploader === authService.currentUser()?.username) {
+                      <button class="action-btn-link" style="background: none; border: none; cursor: pointer; margin-left: 6px; font-size: 0.8rem;" (click)="startRenameFile(file)" title="Rename File">✏️</button>
+                    }
+                  </div>
+                  <!-- Only allow Admin, Manager, or the uploader to delete the file -->
+                  @if (authService.isAdmin() || authService.isManager() || file.uploader === authService.currentUser()?.username) {
+                    <button class="file-delete-btn" (click)="deleteFile(file.id)" title="Delete File">✕</button>
+                  }
+                }
+              </li>
+            } @empty {
+              <li class="empty-text">No files attached. Drag/drop a file here or paste a screenshot!</li>
+            }
+          </ul>
+          
+          <div class="file-upload-form mt-2">
+            <input type="file" (change)="onFileSelected($event)" id="fileUploadInput" class="file-input" />
+            <button class="btn btn-secondary btn-sm w-full mt-2" [disabled]="!selectedFile" (click)="uploadFile()">Upload Selected File</button>
+          </div>
+        </div>
+
+        <!-- Task Unified Chat Box -->
+        <div class="drawer-section chat-section">
+          <h4>Task Discussion & Mentions</h4>
+          <div class="chat-messages-container bubble-chat">
+            @for (comment of comments(); track comment.id) {
+              <div class="chat-bubble-item" [class.self]="comment.username === authService.currentUser()?.username">
+                <div class="bubble-header">
+                  <span class="bubble-author">{{ comment.username }}</span>
+                  <span class="bubble-time">{{ comment.timestamp }}</span>
+                </div>
+                <div class="bubble-body" [innerHTML]="formatChatMessage(comment.content)"></div>
+              </div>
+            } @empty {
+              <p class="empty-text">No messages yet. Send a message to get team members stuck on this task unstuck!</p>
+            }
+          </div>
+
+          <div class="chat-input-box">
+            <textarea [(ngModel)]="newCommentText" class="form-control" placeholder="Type a message (use @username to tag someone)..." rows="2"></textarea>
+            <button class="btn btn-primary btn-sm mt-2 w-full" [disabled]="!newCommentText.trim()" (click)="submitComment()">Send Message</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="drawer-footer">
+        @if (authService.isAdmin() || authService.isManager() || authService.currentUser()?.id === selectedTask()?.assignee_id || (selectedTask()?.co_assignees && (selectedTask()?.co_assignees?.some(co => co.id === authService.currentUser()?.id) ?? false))) {
+          <button class="btn btn-primary w-full" (click)="openEditTask()">Edit Task Properties</button>
+        }
+      </div>
+    </aside>
+  }
+</div>
+
+<!-- 4. Create Task Drawer -->
+@if (isCreatingTask()) {
+  <aside class="details-drawer glass-panel animate-slide-in" style="width: 450px; max-width: 90vw; z-index: 1100; display: flex; flex-direction: column; height: 100vh; padding: 0;">
+    <div class="drawer-header" style="flex-shrink: 0; padding: 15px 20px; border-bottom: 1px solid rgba(255,255,255,0.06); display: flex; justify-content: space-between; align-items: center;">
+      <h3 style="margin: 0; font-size: 1.25rem;">Create New Task</h3>
+      <button class="close-btn" (click)="isCreatingTask.set(false)" style="font-size: 1.5rem; background: none; border: none; color: var(--text-muted); cursor: pointer; line-height: 1;">×</button>
+    </div>
+
+    <form [formGroup]="taskForm" (ngSubmit)="submitCreateTask()" style="display: flex; flex-direction: column; height: calc(100vh - 65px); margin: 0; padding: 0; justify-content: space-between;">
+      <div style="flex-grow: 1; overflow-y: auto; padding: 20px;">
+        <div class="form-group mb-3">
+          <label class="form-label" for="taskName">Task Name</label>
+          <input id="taskName" type="text" formControlName="name" class="form-control" placeholder="Enter task name" />
+          @if (taskForm.get('name')?.invalid && taskForm.get('name')?.touched) {
+            <span class="form-error">Task name is required (min 3 chars).</span>
+          }
+        </div>
+
+        <div class="form-group mb-3">
+          <label class="form-label" for="startDate">Start Date (Allows -1 week)</label>
+          <input id="startDate" type="datetime-local" formControlName="start_date" class="form-control" />
+          @if (taskForm.get('start_date')?.invalid && taskForm.get('start_date')?.touched) {
+            <span class="form-error">Start date is required.</span>
+          }
+        </div>
+
+        <div class="form-group mb-3">
+          <label class="form-label" for="endDate">End Date</label>
+          <input id="endDate" type="datetime-local" formControlName="end_date" class="form-control" />
+          @if (taskForm.get('end_date')?.invalid && taskForm.get('end_date')?.touched) {
+            <span class="form-error">End date is required.</span>
+          }
+        </div>
+
+        <div class="form-group mb-3">
+          <label class="form-label" for="assigneeId">Primary Assignee</label>
+          <select id="assigneeId" formControlName="assignee_id" class="form-control">
+            @for (user of getAssignableUsers(); track user.id) {
+              <option [value]="user.id">{{ user.username }} ({{ user.role }})</option>
+            }
+          </select>
+        </div>
+
+        <div class="form-group mb-3">
+          <label class="form-label" for="coAssigneesSelect">Co-Assignees (Optional)</label>
+          <select id="coAssigneesSelect" formControlName="co_assignee_ids" class="form-control" multiple style="height: 100px;">
+            @for (user of getAssignableUsers(); track user.id) {
+              <option [value]="user.id">{{ user.username }} ({{ user.role }})</option>
+            }
+          </select>
+          <span class="form-label" style="text-transform: none; font-size: 0.75rem; margin-top: 4px; display: block;">Hold Ctrl (or Cmd) to select multiple.</span>
+        </div>
+
+        <div class="form-group mb-3">
+          <label class="form-label" for="parentId">Parent Task (Optional)</label>
+          <select id="parentId" formControlName="parent_id" class="form-control">
+            <option [value]="null">-- No Parent (Root Task) --</option>
+            @for (task of tasks(); track task.id) {
+              @if (task.is_deleted === 0 && task.status !== 'Done') {
+                <option [value]="task.id">{{ task.name }}</option>
+              }
+            }
+          </select>
+        </div>
+
+        <div class="form-group mb-3">
+          <label class="form-label" for="taskNotes">Notes & Details</label>
+          <textarea id="taskNotes" formControlName="notes" class="form-control" rows="3" placeholder="Enter notes..."></textarea>
+        </div>
+
+        <!-- Files Upload Selector during creation -->
+        <div class="form-group mb-3">
+          <label class="form-label">Attach Documents (Staged for upload)</label>
+          <input type="file" (change)="onCreationFilesSelected($event)" class="form-control" multiple />
+          @if (selectedFilesToUpload.length > 0) {
+            <div class="staged-files-list mt-2" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.05); padding: 10px; border-radius: var(--radius-sm);">
+              @for (file of selectedFilesToUpload; track $index) {
+                <div class="staged-file-item" style="display: flex; align-items: center; justify-content: space-between; padding: 4px 8px; background: rgba(255,255,255,0.02); margin-bottom: 6px; border-radius: 4px; font-size: 0.85rem;">
+                  <span class="file-name" style="word-break: break-all;">📄 {{ file.name }}</span>
+                  <button type="button" class="btn btn-danger btn-sm p-1" style="line-height: 1; padding: 2px 6px;" (click)="removeStagedFile($index)">×</button>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="drawer-actions" style="flex-shrink: 0; padding: 15px 20px; border-top: 1px solid rgba(255,255,255,0.08); background: rgba(20, 20, 25, 0.5); display: flex; gap: 10px;">
+        <button type="button" class="btn btn-secondary w-full" (click)="isCreatingTask.set(false)" style="padding: 10px;">Cancel</button>
+        <button type="submit" class="btn btn-primary w-full" style="padding: 10px;">Create Task</button>
+      </div>
+    </form>
+  </aside>
+}
+
+<!-- 5. Edit Task Drawer -->
+@if (isEditingTask()) {
+  <aside class="details-drawer glass-panel animate-slide-in" style="width: 450px; max-width: 90vw; z-index: 1100; display: flex; flex-direction: column; height: 100vh; padding: 0;">
+    <div class="drawer-header" style="flex-shrink: 0; padding: 15px 20px; border-bottom: 1px solid rgba(255,255,255,0.06); display: flex; justify-content: space-between; align-items: center;">
+      <h3 style="margin: 0; font-size: 1.25rem;">Edit Task Properties</h3>
+      <button class="close-btn" (click)="isEditingTask.set(false)" style="font-size: 1.5rem; background: none; border: none; color: var(--text-muted); cursor: pointer; line-height: 1;">×</button>
+    </div>
+
+    <form [formGroup]="editForm" (ngSubmit)="submitEditTask()" style="display: flex; flex-direction: column; height: calc(100vh - 65px); margin: 0; padding: 0; justify-content: space-between;">
+      <div style="flex-grow: 1; overflow-y: auto; padding: 20px;">
+        <div class="form-group mb-3">
+          <label class="form-label" for="editName">Task Name</label>
+          <input id="editName" type="text" formControlName="name" class="form-control" />
+        </div>
+
+        <div class="form-group mb-3">
+          <label class="form-label" for="editStart">Start Date (Allows -1 week)</label>
+          <input id="editStart" type="datetime-local" formControlName="start_date" class="form-control" />
+        </div>
+
+        <div class="form-group mb-3">
+          <label class="form-label" for="editEnd">End Date</label>
+          <input id="editEnd" type="datetime-local" formControlName="end_date" class="form-control" />
+        </div>
+
+        <div class="form-group mb-3">
+          <label class="form-label" for="editProgress">Progress: {{ editForm.value.progress }}%</label>
+          <input id="editProgress" type="range" min="0" max="100" formControlName="progress" class="form-control" />
+        </div>
+
+        <div class="form-group mb-3">
+          <label class="form-label" for="editAssigneeId">Primary Assignee</label>
+          <select id="editAssigneeId" formControlName="assignee_id" class="form-control">
+            @for (user of getAssignableUsers(); track user.id) {
+              <option [value]="user.id">{{ user.username }} ({{ user.role }})</option>
+            }
+          </select>
+        </div>
+
+        <div class="form-group mb-3">
+          <label class="form-label" for="editCoAssigneesSelect">Co-Assignees</label>
+          <select id="editCoAssigneesSelect" formControlName="co_assignee_ids" class="form-control" multiple style="height: 100px;">
+            @for (user of getAssignableUsers(); track user.id) {
+              <option [value]="user.id">{{ user.username }} ({{ user.role }})</option>
+            }
+          </select>
+          <span class="form-label" style="text-transform: none; font-size: 0.75rem; margin-top: 4px; display: block;">Hold Ctrl (or Cmd) to select multiple.</span>
+        </div>
+
+        <div class="form-group mb-3">
+          <label class="form-label" for="editParentId">Parent Task</label>
+          <select id="editParentId" formControlName="parent_id" class="form-control">
+            <option [value]="null">-- No Parent (Root Task) --</option>
+            @for (t of tasks(); track t.id) {
+              @if (t.is_deleted === 0 && t.id !== selectedTask()?.id && t.status !== 'Done') {
+                <option [value]="t.id">{{ t.name }}</option>
+              }
+            }
+          </select>
+        </div>
+
+        <div class="form-group mb-3">
+          <label class="form-label" for="editNotes">Notes & Details</label>
+          <textarea id="editNotes" formControlName="notes" class="form-control" rows="3"></textarea>
+        </div>
+      </div>
+
+      <div class="drawer-actions" style="flex-shrink: 0; padding: 15px 20px; border-top: 1px solid rgba(255,255,255,0.08); background: rgba(20, 20, 25, 0.5); display: flex; gap: 10px;">
+        <button type="button" class="btn btn-secondary w-full" (click)="isEditingTask.set(false)" style="padding: 10px;">Cancel</button>
+        <button type="submit" class="btn btn-primary w-full" style="padding: 10px;">Save Changes</button>
+      </div>
+    </form>
+  </aside>
+}
+
+<!-- 6. Floating Browser Notification Toast Area -->
+<div class="toast-container">
+  @for (notif of activeToastNotifications(); track notif.id) {
+    <div class="toast-card glass-panel animate-slide-in">
+      <div class="toast-header">
+        <span class="toast-icon">🔔</span>
+        <strong class="toast-title">@{{ notif.sender }} Tagged You!</strong>
+        <button class="toast-close" (click)="dismissToast(notif)">✕</button>
+      </div>
+      <div class="toast-body">
+        tagged you in task chat: <strong>"{{ notif.task_name }}"</strong>
+      </div>
+    </div>
+  }
+</div>
+
+<!-- 7. Password Reset Modal Overlay -->
+@if (showPasswordResetModal()) {
+  <div class="modal-overlay" (click)="showPasswordResetModal.set(null)">
+    <div class="glass-panel modal-card max-w-sm" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>Reset User Password</h3>
+        <button class="close-btn" (click)="showPasswordResetModal.set(null)">×</button>
+      </div>
+      <div class="modal-body">
+        @if (generatedPasswordDisplay()) {
+          <div class="success-box mb-4">
+            <p>Password reset successful! Please copy this secure auto-generated credentials:</p>
+            <div class="password-clipboard-display">{{ generatedPasswordDisplay() }}</div>
+          </div>
+          <div class="modal-footer">
+            <button class="btn btn-primary w-full" (click)="showPasswordResetModal.set(null)">Close</button>
+          </div>
+        } @else {
+          <div class="form-group">
+            <label class="form-label" for="resetPasswordValue">New Password (leave blank to auto-generate)</label>
+            <input id="resetPasswordValue" type="text" [(ngModel)]="newPasswordInput" class="form-control" placeholder="Optional custom password" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="resetPasscodeVerify">Admin Passcode</label>
+            <input id="resetPasscodeVerify" type="password" [(ngModel)]="adminCodeInput" class="form-control" placeholder="Required admin verification code" />
+          </div>
+          <div class="modal-footer">
+            <button class="btn btn-secondary" (click)="showPasswordResetModal.set(null)">Cancel</button>
+            <button class="btn btn-primary" (click)="submitPasswordReset()">Confirm Reset</button>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+}
+
+<!-- 8. User Delete Modal Overlay -->
+@if (showUserDeleteModal()) {
+  <div class="modal-overlay" (click)="showUserDeleteModal.set(null)">
+    <div class="glass-panel modal-card max-w-sm" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>Confirm Delete User</h3>
+        <button class="close-btn" (click)="showUserDeleteModal.set(null)">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="mb-4">Are you sure you want to delete this user? All assigned tasks will be returned to their manager automatically.</p>
+        <div class="form-group">
+          <label class="form-label" for="deletePasscodeVerify">Admin Passcode</label>
+          <input id="deletePasscodeVerify" type="password" [(ngModel)]="adminCodeInput" class="form-control" placeholder="Required admin verification code" />
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" (click)="showUserDeleteModal.set(null)">Cancel</button>
+          <button class="btn btn-danger" (click)="submitUserDelete()">Delete User</button>
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- 9. Sequential Upload Progress Queue Modal -->
+@if (isUploading()) {
+  <div class="modal-overlay upload-overlay">
+    <div class="glass-panel modal-card max-w-sm upload-progress-card text-center" style="max-width: 380px; width: 90%; padding: 30px;">
+      <div class="modal-header justify-content-center" style="border-bottom: none; padding-bottom: 0;">
+        <h3 style="width: 100%; text-align: center;">Uploading Documents...</h3>
+      </div>
+      <div class="modal-body text-center" style="padding-top: 15px;">
+        <div class="upload-loader animate-pulse" style="font-size: 3rem; margin-bottom: 15px;">📤</div>
+        <p class="upload-warning-text" style="color: var(--accent-rose); font-weight: 700; margin-bottom: 15px;">
+          Please do not close this window or navigate away!
+        </p>
+        <p class="upload-current-file" style="font-size: 0.9rem; word-break: break-all; margin-bottom: 6px;">
+          Uploading: <code>{{ currentFileName() }}</code>
+        </p>
+        <p class="upload-file-indices" style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 20px;">
+          File {{ uploadCurrentIndex() + 1 }} of {{ uploadTotalFiles() }}
+        </p>
+        
+        <!-- Progress bar wrapper -->
+        <div class="progress-bar-wrapper" style="width: 100%; height: 10px; background: rgba(255,255,255,0.05); border-radius: 5px; overflow: hidden; margin-bottom: 10px;">
+          <div class="progress-bar" [style.width.%]="uploadProgress()" style="height: 100%; background: linear-gradient(90deg, var(--primary), #8b5cf6); transition: width 0.2s ease;"></div>
+        </div>
+        <div class="progress-status" style="display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--text-muted);">
+          <span class="progress-percentage" style="font-weight: 700; color: var(--primary);">{{ uploadProgress() }}%</span>
+          <span class="upload-metrics">{{ uploadSpeed() }} | ETA: {{ uploadEta() }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+}
