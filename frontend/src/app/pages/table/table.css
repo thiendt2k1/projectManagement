@@ -1,0 +1,59 @@
+.table-page { width: 100%; }
+.wrap { flex-wrap: wrap; }
+.search { max-width: 240px; }
+
+.table-card { padding: 0; overflow-x: auto; }
+
+table { width: 100%; border-collapse: collapse; }
+
+th, td {
+  text-align: left;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+th {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--text-2);
+  background: var(--surface-2);
+  white-space: nowrap;
+}
+
+th.sortable { cursor: pointer; user-select: none; }
+th.sortable:hover { color: var(--accent); }
+
+.name-cell { font-weight: 600; min-width: 220px; }
+.name-cell.overdue { border-left: 3px solid var(--danger); }
+
+.center { text-align: center; padding: 24px; }
+
+.select.inline, .input.inline { width: auto; min-width: 110px; padding: 4px 8px; font-size: 13px; }
+.input.num { width: 64px; }
+
+.col-menu-wrap { position: relative; }
+.col-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 20;
+  padding: 8px;
+  min-width: 140px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.col-item { display: flex; align-items: center; gap: 8px; text-transform: capitalize; cursor: pointer; }
+
+.pager { justify-content: center; margin-top: 16px; gap: 12px; }
+
+/* Mobile: rows become cards */
+@media (max-width: 720px) {
+  table, thead, tbody, tr, td { display: block; }
+  thead { display: none; }
+  tr { border-bottom: 1px solid var(--border); padding: 8px 0; }
+  td { border: none; padding: 4px 14px; }
+  td.name-cell { font-size: 15px; }
+}

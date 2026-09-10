@@ -479,8 +479,31 @@ def update_task_field(task_id):
         if not value or not value.strip():
             return jsonify({"status": "error", "message": "Name cannot be empty"}), 400
         task.name = value.strip()
+    elif field == 'status':
+        if value not in ["Pending", "Working", "Done", "Incomplete"]:
+            return jsonify({"status": "error", "message": "Invalid status"}), 400
+        task.status = value
+        if value == "Done":
+            task.progress = 100
+            for sub in task.subtasks:
+                if sub.status != "Done":
+                    sub.status = "Incomplete"
+        elif value == "Pending" and task.progress == 100:
+            task.progress = 0
+        elif value == "Working" and task.progress in (0, 100):
+            task.progress = 50
     elif field == 'notes':
         task.notes = value
+    elif field == 'assignee_id':
+        if value:
+            user = db.session.get(User, value)
+            if not user:
+                return jsonify({"status": "error", "message": "Assignee not found"}), 400
+            task.assignee_id = value
+            if task.assignee_id != current_user.id and task.assigner_id != current_user.id:
+                task.assignment_status = "Pending"
+        else:
+            task.assignee_id = None
     elif field == 'progress':
         try:
             progress = int(value)

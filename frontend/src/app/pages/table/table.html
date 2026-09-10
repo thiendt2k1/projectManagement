@@ -1,0 +1,125 @@
+<div class="table-page">
+  <div class="flex spread mb-4 wrap">
+    <div>
+      <h1 class="page-title">Task table</h1>
+      <p class="page-subtitle">{{ rows().length }} tasks · inline edit supported</p>
+    </div>
+    <div class="flex wrap">
+      <input
+        class="input search"
+        type="search"
+        placeholder="Search tasks…"
+        [ngModel]="search()"
+        (ngModelChange)="onSearch($event)"
+      />
+      <div class="col-menu-wrap">
+        <button class="btn" (click)="showColMenu.set(!showColMenu())">Columns ▾</button>
+        @if (showColMenu()) {
+          <div class="col-menu card">
+            @for (col of colList(); track col.key) {
+              <label class="col-item">
+                <input type="checkbox" [checked]="col.visible" (change)="toggleCol(col.key)" />
+                {{ col.label }}
+              </label>
+            }
+          </div>
+        }
+      </div>
+      <button class="btn" (click)="exportCsv()">Export CSV</button>
+    </div>
+  </div>
+
+  <div class="card table-card">
+    <table>
+      <thead>
+        <tr>
+          <th class="sortable" (click)="setSort('name')">
+            Name @if (sortKey() === 'name') {<span>{{ sortDir() === 'asc' ? '↑' : '↓' }}</span>}
+          </th>
+          @if (visibleCols()['status']) {
+            <th>Status</th>
+          }
+          @if (visibleCols()['progress']) {
+            <th class="sortable" (click)="setSort('progress')">
+              Progress @if (sortKey() === 'progress') {<span>{{ sortDir() === 'asc' ? '↑' : '↓' }}</span>}
+            </th>
+          }
+          @if (visibleCols()['assignee']) {
+            <th>Assignee</th>
+          }
+          @if (visibleCols()['dates']) {
+            <th class="sortable" (click)="setSort('end_date')">
+              End date @if (sortKey() === 'end_date') {<span>{{ sortDir() === 'asc' ? '↑' : '↓' }}</span>}
+            </th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (task of pagedRows(); track task.id) {
+          <tr>
+            <td class="name-cell" [class.overdue]="isOverdue(task)">{{ task.name }}</td>
+            @if (visibleCols()['status']) {
+              <td>
+                <select
+                  class="select inline"
+                  [ngModel]="task.status"
+                  (ngModelChange)="updateStatus(task, $event)"
+                >
+                  @for (s of statuses; track s) {
+                    <option [value]="s">{{ s }}</option>
+                  }
+                </select>
+              </td>
+            }
+            @if (visibleCols()['progress']) {
+              <td>
+                <div class="flex">
+                  <input
+                    class="input inline num"
+                    type="number"
+                    min="0"
+                    max="100"
+                    [ngModel]="task.progress"
+                    (ngModelChange)="updateProgress(task, $event)"
+                  />
+                </div>
+              </td>
+            }
+            @if (visibleCols()['assignee']) {
+              <td>
+                <select
+                  class="select inline"
+                  [ngModel]="task.assignee_id ?? ''"
+                  (ngModelChange)="updateAssignee(task, $event)"
+                >
+                  <option value="">Unassigned</option>
+                  @for (u of org.users(); track u.id) {
+                    <option [value]="u.id">{{ u.username }}</option>
+                  }
+                </select>
+              </td>
+            }
+            @if (visibleCols()['dates']) {
+              <td class="muted">
+                {{ task.end_date | date: 'dd/MM/yyyy' }}
+                @if (isOverdue(task)) {
+                  <span class="badge badge-overdue">overdue</span>
+                }
+              </td>
+            }
+          </tr>
+        } @empty {
+          <tr><td colspan="5" class="muted center">No tasks found</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (totalPages() > 1) {
+    <div class="pager flex">
+      <button class="btn btn-sm" [disabled]="page() <= 1" (click)="goToPage(page() - 1)">‹</button>
+      <span class="muted">Page {{ page() }} / {{ totalPages() }}</span>
+      <button class="btn btn-sm" [disabled]="page() >= totalPages()" (click)="goToPage(page() + 1)">›</button>
+    </div>
+  }
+</div>
