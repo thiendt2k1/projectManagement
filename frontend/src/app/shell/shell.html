@@ -1,0 +1,51 @@
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-mark">PM</span>
+      <span class="brand-name">BV115 Projects</span>
+    </div>
+    <nav class="nav">
+      @for (item of navItems; track item.path) {
+        <a
+          class="nav-link"
+          [routerLink]="item.path"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: false }"
+        >
+          <span class="nav-icon">{{ item.icon }}</span>
+          <span>{{ item.label }}</span>
+        </a>
+      }
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-chip">
+        <span class="avatar">{{ username.charAt(0).toUpperCase() }}</span>
+        <span class="muted">{{ username }}</span>
+      </div>
+      <button class="btn btn-ghost btn-sm" (click)="logout()">Log out</button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <span class="topbar-title">Hospital 115 — Project Management</span>
+    </header>
+    <main class="content">
+      <router-outlet />
+    </main>
+  </div>
+
+  <nav class="bottom-nav">
+    @for (item of mobileNav; track item.path) {
+      <a
+        class="bottom-link"
+        [routerLink]="item.path"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: false }"
+      >
+        <span>{{ item.icon }}</span>
+        <small>{{ item.label }}</small>
+      </a>
+    }
+  </nav>
+</div>
