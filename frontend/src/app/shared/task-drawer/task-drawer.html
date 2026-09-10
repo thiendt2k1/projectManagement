@@ -1,0 +1,95 @@
+@if (open()) {
+  <div class="drawer-backdrop" (click)="close()"></div>
+  <aside class="drawer">
+    <header class="drawer-header">
+      <h3>{{ task()?.name }}</h3>
+      <button class="btn btn-ghost" (click)="close()">✕</button>
+    </header>
+
+    <div class="drawer-body">
+      @if (error()) { <div class="card error">{{ error() }}</div> }
+
+      <div class="form-group">
+        <label>Name</label>
+        <input class="input" [(ngModel)]="editName" />
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Start</label>
+          <input class="input" type="datetime-local" [(ngModel)]="editStart" />
+        </div>
+        <div class="form-group">
+          <label>End</label>
+          <input class="input" type="datetime-local" [(ngModel)]="editEnd" />
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Progress</label>
+          <input class="input" type="number" min="0" max="100" [(ngModel)]="editProgress" />
+        </div>
+        <div class="form-group">
+          <label>Assignee</label>
+          <select class="select" [(ngModel)]="editAssigneeId">
+            <option [ngValue]="0">Unassigned</option>
+            @for (u of users(); track u.id) {
+              <option [value]="u.id">{{ u.username }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Notes</label>
+        <textarea class="textarea" rows="3" [(ngModel)]="editNotes"></textarea>
+      </div>
+
+      <div class="flex mb-4">
+        <button class="btn btn-primary" (click)="save()">Save changes</button>
+        <button class="btn danger" (click)="deleteTask()">Delete</button>
+      </div>
+
+      <h4>Files</h4>
+      <ul class="files">
+        @for (f of files(); track f.id) {
+          <li class="flex spread">
+            <a [href]="downloadUrl(f.filename)" download>{{ displayName(f) }}</a>
+            <button class="btn btn-ghost btn-sm" (click)="deleteFile(f.id)">✕</button>
+          </li>
+        } @empty {
+          <li class="muted">No files</li>
+        }
+      </ul>
+      <input type="file" (change)="uploadFile($event)" class="mt-2" />
+
+      <h4 class="mt-4">Comments</h4>
+      <ul class="comments">
+        @for (c of comments(); track c.id) {
+          <li>
+            <div class="flex">
+              <span class="avatar">{{ c.username.charAt(0).toUpperCase() }}</span>
+              <strong>{{ c.username }}</strong>
+              <small class="muted">{{ c.timestamp }}</small>
+            </div>
+            <p>{{ c.content }}</p>
+          </li>
+        } @empty {
+          <li class="muted">No comments yet</li>
+        }
+      </ul>
+
+      <div class="flex comment-box">
+        <input
+          class="input"
+          placeholder="Add a comment… use @username to mention"
+          [value]="newComment()"
+          (input)="newComment.set($any($event.target).value)"
+          (keyup.enter)="addComment()"
+        />
+        <button class="btn btn-primary btn-sm" (click)="addComment()">Send</button>
+      </div>
+    </div>
+  </aside>
+}

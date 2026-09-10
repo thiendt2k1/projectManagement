@@ -1,0 +1,16 @@
+.drawer-body .form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.error { background: var(--danger-soft); color: var(--danger); margin-bottom: 12px; }
+
+.files { list-style: none; }
+.files li { padding: 6px 0; border-bottom: 1px solid var(--border); }
+
+.comments { list-style: none; margin-bottom: 12px; }
+.comments li { padding: 10px 0; border-bottom: 1px solid var(--border); }
+.comments p { margin-top: 4px; }
+
+.comment-box { gap: 8px; }

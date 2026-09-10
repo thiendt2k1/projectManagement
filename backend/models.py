@@ -100,6 +100,12 @@ class Task(db.Model):
     files = db.relationship('TaskFile', backref='task', cascade="all, delete-orphan")
     comments = db.relationship('Comment', backref='task', cascade="all, delete-orphan")
 
+
+db.Index('ix_task_status', Task.status)
+db.Index('ix_task_assignee', Task.assignee_id)
+db.Index('ix_task_end_date', Task.end_date)
+db.Index('ix_task_is_deleted', Task.is_deleted)
+
 class TaskFile(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     task_id = db.Column(db.Integer, db.ForeignKey('task.id'), nullable=False)
