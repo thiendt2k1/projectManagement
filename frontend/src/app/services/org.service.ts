@@ -78,12 +78,32 @@ export class OrgService {
     return firstValueFrom(this.http.delete(`/api/rooms/${id}`));
   }
 
+  assignUserToRoom(roomId: number, userId: number): Promise<unknown> {
+    return firstValueFrom(this.http.post(`/api/rooms/${roomId}/users`, { user_id: userId }));
+  }
+
   assignUserToDepartment(deptId: number, userId: number): Promise<unknown> {
     return firstValueFrom(this.http.post(`/api/departments/${deptId}/users`, { user_id: userId }));
   }
 
-  assignUserToRoom(roomId: number, userId: number): Promise<unknown> {
-    return firstValueFrom(this.http.post(`/api/rooms/${roomId}/users`, { user_id: userId }));
+  adminUsers(): Promise<OrgUser[]> {
+    return firstValueFrom(this.http.get<OrgUser[]>('/api/admin/users'));
+  }
+
+  adminCreateUser(data: { username: string; email: string; password: string; role: string; department_id?: number | null; room_id?: number | null }): Promise<unknown> {
+    return firstValueFrom(this.http.post('/api/admin/users', data));
+  }
+
+  adminUpdateUser(id: number, data: { role?: string; department_id?: number | null; room_id?: number | null; manager_id?: number | null; email?: string }): Promise<unknown> {
+    return firstValueFrom(this.http.put(`/api/admin/users/${id}`, data));
+  }
+
+  adminDeleteUser(id: number, adminCode: string): Promise<unknown> {
+    return firstValueFrom(this.http.post(`/api/admin/users/${id}/delete`, { admin_code: adminCode }));
+  }
+
+  adminResetPassword(id: number, data: { admin_code: string; password?: string }): Promise<any> {
+    return firstValueFrom(this.http.post(`/api/admin/users/${id}/reset_password`, data));
   }
 
   kpi(path: string, params: Record<string, string> = {}): Promise<any> {

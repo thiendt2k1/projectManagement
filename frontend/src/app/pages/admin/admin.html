@@ -1,0 +1,159 @@
+<div class="admin-page">
+  <h1 class="page-title">Administration</h1>
+  <p class="page-subtitle">Departments, rooms and users</p>
+
+  @if (message()) {
+    <div class="card toast">{{ message() }}</div>
+  }
+
+  <div class="admin-grid">
+    <!-- Org structure -->
+    <section class="card">
+      <div class="flex spread mb-2">
+        <h3>Departments &amp; rooms</h3>
+      </div>
+
+      @if (isRole) {
+        <div class="flex wrap mb-4 new-dept">
+          <input class="input" placeholder="New department name" [value]="newDeptName()" (input)="newDeptName.set($any($event.target).value)" />
+          <button class="btn btn-primary btn-sm" (click)="createDepartment()">Add department</button>
+        </div>
+        <div class="flex wrap mb-4">
+          <select class="select" (change)="roomForDept.set(+$any($event.target).value)">
+            <option value="">— choose department —</option>
+            @for (d of org.departments(); track d.id) {
+              <option [value]="d.id">{{ d.name }}</option>
+            }
+          </select>
+          <input class="input" placeholder="New room name" [value]="newRoomName()" (input)="newRoomName.set($any($event.target).value)" />
+          <button class="btn btn-sm" (click)="createRoom()">Add room</button>
+        </div>
+      }
+
+      @for (dept of org.departments(); track dept.id) {
+        <div class="dept">
+          <div class="flex spread">
+            <strong>{{ dept.name }}</strong>
+            @if (isRole) {
+              <div class="flex">
+                <select class="select inline" [value]="dept.head?.id ?? ''" (change)="setHead(dept, $any($event.target).value)">
+                  <option value="">No head</option>
+                  @for (u of users(); track u.id) {
+                    <option [value]="u.id">{{ u.username }}</option>
+                  }
+                </select>
+                <button class="btn btn-ghost btn-sm danger" (click)="deleteDepartment(dept.id)">✕</button>
+              </div>
+            }
+          </div>
+
+          @if (isRole) {
+            <select class="select inline mt-2" (change)="assignUserToDept($event, dept.id)">
+              <option value="">+ assign user…</option>
+              @for (u of users(); track u.id) {
+                <option [value]="u.id">{{ u.username }}</option>
+              }
+            </select>
+          }
+
+          <ul class="rooms">
+            @for (room of dept.rooms; track room.id) {
+              <li>
+                <div class="flex spread">
+                  <span>🚪 {{ room.name }} <span class="muted">({{ room.user_count }})</span></span>
+                  <span class="flex">
+                    <select class="select inline" [value]="room.lead?.id ?? ''" (change)="setLead(room, $any($event.target).value)">
+                      <option value="">No lead</option>
+                      @for (u of users(); track u.id) {
+                        <option [value]="u.id">{{ u.username }}</option>
+                      }
+                    </select>
+                    @if (isRole) {
+                      <button class="btn btn-ghost btn-sm danger" (click)="deleteRoom(room.id)">✕</button>
+                    }
+                  </span>
+                </div>
+                @if (isRole) {
+                  <select class="select inline mt-2" (change)="assignUserToRoom($event, room.id)">
+                    <option value="">+ assign user…</option>
+                    @for (u of users(); track u.id) {
+                      <option [value]="u.id">{{ u.username }}</option>
+                    }
+                  </select>
+                }
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </section>
+
+    <!-- Users -->
+    <section class="card">
+      <div class="flex spread mb-2">
+        <h3>Users</h3>
+        @if (isRole) {
+          <button class="btn btn-primary btn-sm" (click)="createUser()">+ New user</button>
+        }
+      </div>
+      <div class="users-table">
+        <table>
+          <thead>
+            <tr><th>User</th><th>Role</th><th>Department</th><th>Room</th><th>Manager</th><th></th></tr>
+          </thead>
+          <tbody>
+            @for (user of users(); track user.id) {
+              @if (editing() === user.id) {
+                <tr>
+                  <td><strong>{{ user.username }}</strong></td>
+                  <td>
+                    <select class="select inline" [value]="editForm().role" (change)="editForm.update(f => ({ ...f, role: $any($event.target).value }))">
+                      @for (r of ['Staff', 'Manager', 'Admin']; track r) { <option [value]="r">{{ r }}</option> }
+                    </select>
+                  </td>
+                  <td>
+                    <select class="select inline" [value]="editForm().department_id ?? ''" (change)="editForm.update(f => ({ ...f, department_id: $any($event.target).value ? +$any($event.target).value : null }))">
+                      <option value="">—</option>
+                      @for (d of org.departments(); track d.id) { <option [value]="d.id">{{ d.name }}</option> }
+                    </select>
+                  </td>
+                  <td>
+                    <select class="select inline" [value]="editForm().room_id ?? ''" (change)="editForm.update(f => ({ ...f, room_id: $any($event.target).value ? +$any($event.target).value : null }))">
+                      <option value="">—</option>
+                      @for (r of roomsOf(user.department_id ?? 0); track r.id) { <option [value]="r.id">{{ r.name }}</option> }
+                    </select>
+                  </td>
+                  <td>
+                    <select class="select inline" [value]="editForm().manager_id ?? ''" (change)="editForm.update(f => ({ ...f, manager_id: $any($event.target).value ? +$any($event.target).value : null }))">
+                      <option value="">—</option>
+                      @for (m of users(); track m.id) { @if (m.id !== user.id) { <option [value]="m.id">{{ m.username }}</option> } }
+                    </select>
+                  </td>
+                  <td class="flex">
+                    <button class="btn btn-sm btn-primary" (click)="saveEdit(user)">Save</button>
+                    <button class="btn btn-sm" (click)="editing.set(null)">Cancel</button>
+                  </td>
+                </tr>
+              } @else {
+                <tr>
+                  <td><strong>{{ user.username }}</strong><br /><small class="muted">{{ user.email }}</small></td>
+                  <td><span class="badge badge-working">{{ user.role }}</span></td>
+                  <td class="muted">{{ deptName(user.department_id) }}</td>
+                  <td class="muted">{{ roomName(user.room_id) }}</td>
+                  <td class="muted">{{ user.manager_username ?? '—' }}</td>
+                  <td class="flex">
+                    @if (isRole) {
+                      <button class="btn btn-sm" (click)="startEdit(user)">Edit</button>
+                      <button class="btn btn-sm" (click)="resetPassword(user)">Reset pw</button>
+                      <button class="btn btn-sm danger" (click)="deleteUser(user)">Delete</button>
+                    }
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</div>

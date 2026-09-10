@@ -20,6 +20,7 @@ export const routes: Routes = [
       { path: 'kanban', loadComponent: () => import('./pages/kanban/kanban').then(m => m.KanbanComponent) },
       { path: 'table', loadComponent: () => import('./pages/table/table').then(m => m.TableComponent) },
       { path: 'kpis', loadComponent: () => import('./pages/kpis/kpis').then(m => m.KpisComponent) },
+      { path: 'admin', loadComponent: () => import('./pages/admin/admin').then(m => m.AdminComponent) },
     ],
   },
   { path: '**', redirectTo: 'dashboard' }

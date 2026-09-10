@@ -1,0 +1,50 @@
+.admin-page { width: 100%; }
+
+.toast { margin-bottom: 12px; padding: 10px 14px; background: var(--success-soft); color: var(--success); border-color: var(--success); }
+
+.admin-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 12px;
+  align-items: start;
+}
+
+.wrap { flex-wrap: wrap; }
+.new-dept { align-items: end; }
+.mb-4 { margin-bottom: 16px; }
+
+.new-dept .input { max-width: 220px; }
+
+.dept {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  margin-bottom: 12px;
+}
+
+.rooms { list-style: none; margin-top: 8px; padding-left: 16px; }
+.rooms li {
+  border-left: 2px solid var(--border);
+  padding: 6px 0 6px 12px;
+  margin-top: 6px;
+}
+
+.select.inline { width: auto; min-width: 120px; padding: 4px 8px; font-size: 13px; }
+
+.danger { color: var(--danger); }
+
+.users-table { overflow-x: auto; }
+
+table { width: 100%; border-collapse: collapse; }
+th, td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  vertical-align: top;
+}
+th { font-size: 11px; text-transform: uppercase; color: var(--text-2); background: var(--surface-2); }
+
+@media (max-width: 1000px) {
+  .admin-grid { grid-template-columns: 1fr; }
+}

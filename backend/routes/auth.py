@@ -307,8 +307,57 @@ def admin_get_users():
         "email": u.email,
         "role": u.role,
         "manager_id": u.manager_id,
-        "manager_username": u.manager.username if u.manager else None
+        "manager_username": u.manager.username if u.manager else None,
+        "department_id": u.department_id,
+        "room_id": u.room_id,
     } for u in users])
+
+@auth_bp.route("/api/admin/users", methods=["POST"])
+@login_required
+def admin_create_user():
+    if current_user.role != 'Admin':
+        abort(403)
+    data = request.json or {}
+    username = (data.get("username") or "").strip()
+    email = (data.get("email") or "").strip()
+    password = data.get("password") or ""
+    role = data.get("role") or "Staff"
+    if not username or not email or not password:
+        return jsonify({"error": "Username, email and password are required"}), 400
+    if role not in ("Admin", "Manager", "Staff"):
+        return jsonify({"error": "Invalid role"}), 400
+    if User.query.filter_by(username=username).first():
+        return jsonify({"error": "Username already exists"}), 400
+    if User.query.filter_by(email=email).first():
+        return jsonify({"error": "Email already exists"}), 400
+    user = User(
+        username=username,
+        email=email,
+        password_hash=generate_password_hash(password, method="pbkdf2:sha256"),
+        role=role,
+        department_id=data.get("department_id") or None,
+        room_id=data.get("room_id") or None,
+    )
+    db.session.add(user)
+    db.session.commit()
+    return jsonify({"status": "success", "id": user.id})
+
+@auth_bp.route("/api/admin/users/<int:user_id>", methods=["PUT"])
+@login_required
+def admin_update_user(user_id):
+    if current_user.role != 'Admin':
+        abort(403)
+    user = User.query.get_or_404(user_id)
+    data = request.json or {}
+    if data.get("role") in ("Admin", "Manager", "Staff"):
+        user.role = data["role"]
+    for field in ("department_id", "room_id", "manager_id"):
+        if field in data:
+            setattr(user, field, data[field] or None)
+    if data.get("email"):
+        user.email = data["email"].strip()
+    db.session.commit()
+    return jsonify({"status": "success"})
 
 @auth_bp.route("/api/admin/users/<int:user_id>/reset_password", methods=["POST"])
 @login_required
