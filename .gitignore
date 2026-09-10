@@ -231,3 +231,9 @@ testem.log
 typings/
 __screenshots__/
 build_log.txt
+
+.venv/
+__pycache__/
+uploads/
+instance/
+*.db
