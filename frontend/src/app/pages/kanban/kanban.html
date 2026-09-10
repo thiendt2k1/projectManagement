@@ -1,0 +1,73 @@
+<div class="kanban-page">
+  <div class="flex spread mb-4 wrap">
+    <div>
+      <h1 class="page-title">Kanban board</h1>
+      <p class="page-subtitle">Drag cards between columns to update status</p>
+    </div>
+    <div class="flex wrap">
+      <select class="select" [value]="swimlane()" (change)="setSwimlane($any($event.target).value)">
+        <option value="none">Flat columns</option>
+        <option value="assignee">Swimlanes: assignee</option>
+        <option value="priority">Swimlanes: priority</option>
+      </select>
+ @if (swimlane() === 'none') {
+        <select
+          class="select"
+          [value]="filterAssignee() ?? ''"
+          (change)="filterAssignee.set($any($event.target).value ? +$any($event.target).value : null); store.setFilters({ assigneeId: filterAssignee() })"
+        >
+          <option value="">All assignees</option>
+          @for (u of users(); track u.id) {
+            <option [value]="u.id">{{ u.username }}</option>
+          }
+        </select>
+      }
+    </div>
+  </div>
+
+  @for (lane of lanes(); track lane.key) {
+    @if (lanes().length > 1 || swimlane() === 'none') {
+      @if (lane.label) {
+        <h3 class="lane-title">
+          {{ lane.label }}
+          <span class="badge badge-pending">{{ lane.tasks.length }}</span>
+        </h3>
+      }
+    }
+
+    <div class="board" cdkDropListGroup>
+      @for (status of statuses; track status) {
+        <section class="column">
+          <header class="column-header">
+            <span class="badge" [class]="statusClass(status)">{{ status }}</span>
+            <span class="wip">{{ wipCount(lane.tasks, status) }}</span>
+          </header>
+          <div
+            class="column-body"
+            [cdkDropListData]="lane.tasks.filter(t => t.status === status)"
+            cdkDropList
+            [cdkDropListEnterPredicate]="() => true"
+            (cdkDropListDropped)="onDrop($event, status)"
+          >
+            @for (task of lane.tasks.filter(t => t.status === status); track task.id) {
+              <article class="card task-card" cdkDrag [class.overdue]="isOverdue(task)">
+                <div class="flex spread">
+                  <strong>{{ task.name }}</strong>
+                </div>
+                <div class="flex mt-2 muted">
+                  <span class="avatar">{{ initials(task.assignee) }}</span>
+                  <small>{{ task.assignee ?? 'Unassigned' }}</small>
+                  <small>· ends {{ task.end_date | date: 'dd/MM' }}</small>
+                </div>
+                <div class="progress-track mt-2">
+                  <div class="progress-fill" [style.width.%]="task.progress"></div>
+                </div>
+                <small class="muted">{{ task.progress }}%</small>
+              </article>
+            }
+          </div>
+        </section>
+      }
+    </div>
+  }
+</div>

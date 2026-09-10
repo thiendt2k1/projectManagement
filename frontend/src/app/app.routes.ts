@@ -17,6 +17,7 @@ export const routes: Routes = [
     children: [
       { path: 'dashboard', component: DashboardComponent },
       { path: 'gantt', component: GanttComponent },
+      { path: 'kanban', loadComponent: () => import('./pages/kanban/kanban').then(m => m.KanbanComponent) },
     ],
   },
   { path: '**', redirectTo: 'dashboard' }

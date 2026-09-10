@@ -67,6 +67,9 @@ export class TaskStore {
   }
 
   async updateStatus(taskId: number, status: string): Promise<void> {
-    await this.updateField(taskId, 'progress', status === 'Done' ? 100 : status === 'Pending' ? 0 : Math.max(this.tasks().find(t => t.id === taskId)?.progress ?? 10, 10));
+    await firstValueFrom(this.taskService.updateTaskField(taskId, 'status', status));
+    this.tasks.update(list =>
+      list.map(t => (t.id === taskId ? { ...t, status, progress: status === 'Done' ? 100 : t.progress } : t))
+    );
   }
 }
