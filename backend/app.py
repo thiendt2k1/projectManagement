@@ -78,10 +78,16 @@ def csrf_protect():
 
 # Register Blueprints
 from backend.routes.auth import auth_bp
-from backend.routes.tasks import tasks_bp
+from backend.routes.tasks_crud import tasks_bp
+from backend.routes.tasks_files import tasks_files_bp
+from backend.routes.tasks_comments import tasks_comments_bp
+from backend.routes.tasks_integrations import tasks_integrations_bp
 
 app.register_blueprint(auth_bp)
 app.register_blueprint(tasks_bp)
+app.register_blueprint(tasks_files_bp)
+app.register_blueprint(tasks_comments_bp)
+app.register_blueprint(tasks_integrations_bp)
 
 # Migration and database setup helper
 def run_migrations():
