@@ -1,0 +1,56 @@
+<div class="kpis-page">
+  <div class="flex spread mb-4 wrap">
+    <div>
+      <h1 class="page-title">KPI dashboard</h1>
+      <p class="page-subtitle">Performance metrics across departments and people</p>
+    </div>
+    <div class="flex wrap filters">
+      <label>From <input class="input" type="date" [ngModel]="from()" (ngModelChange)="from.set($event)" /></label>
+      <label>To <input class="input" type="date" [ngModel]="to()" (ngModelChange)="to.set($event)" /></label>
+      <select class="select" [ngModel]="departmentId()" (ngModelChange)="departmentId.set($event)">
+        <option value="">All departments</option>
+        @for (d of org.departments(); track d.id) {
+          <option [value]="d.id">{{ d.name }}</option>
+        }
+      </select>
+      <button class="btn btn-primary" (click)="refresh()">Apply</button>
+      <button class="btn" (click)="exportCsv()">Export CSV</button>
+    </div>
+  </div>
+
+  @if (summary(); as s) {
+    <div class="kpis-grid">
+      <div class="card stat">
+        <span class="stat-label">On-time completion</span>
+        <span class="stat-value">{{ s.on_time_pct }}%</span>
+      </div>
+      <div class="card stat">
+        <span class="stat-label">Overdue</span>
+        <span class="stat-value danger">{{ s.overdue_count }}</span>
+      </div>
+      <div class="card stat">
+        <span class="stat-label">Avg completion</span>
+        <span class="stat-value">{{ s.avg_completion_days }}d</span>
+      </div>
+      <div class="card stat">
+        <span class="stat-label">Created / Done</span>
+        <span class="stat-value">{{ s.total_created }} / {{ s.total_done }}</span>
+      </div>
+    </div>
+  }
+
+  <div class="charts">
+    <div class="card chart-card">
+      <h3>Created vs completed</h3>
+      <div class="chart-box"><canvas id="tp-chart"></canvas></div>
+    </div>
+    <div class="card chart-card">
+      <h3>Status distribution</h3>
+      <div class="chart-box"><canvas id="dist-chart"></canvas></div>
+    </div>
+    <div class="card chart-card">
+      <h3>Department rollup</h3>
+      <div class="chart-box"><canvas id="dept-chart"></canvas></div>
+    </div>
+  </div>
+</div>

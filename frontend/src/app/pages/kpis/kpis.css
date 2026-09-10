@@ -1,0 +1,36 @@
+.kpis-page { width: 100%; }
+.wrap { flex-wrap: wrap; }
+
+.filters {
+  gap: 10px;
+  align-items: end;
+}
+.filters label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text-2);
+  font-weight: 600;
+}
+
+.kpis-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+
+.stat { display: flex; flex-direction: column; gap: 4px; }
+.stat-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--text-2); }
+.stat-value { font-size: 26px; font-weight: 800; }
+.stat-value.danger { color: var(--danger); }
+
+.charts {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1.5fr;
+  gap: 12px;
+}
+
+.chart-card h3 { font-size: 14px; margin-bottom: 10px; }
+.chart-box { position: relative; height: 260px; }
+
+@media (max-width: 900px) {
+  .kpis-grid { grid-template-columns: repeat(2, 1fr); }
+  .charts { grid-template-columns: 1fr; }
+}

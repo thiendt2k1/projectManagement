@@ -19,6 +19,7 @@ export const routes: Routes = [
       { path: 'gantt', component: GanttComponent },
       { path: 'kanban', loadComponent: () => import('./pages/kanban/kanban').then(m => m.KanbanComponent) },
       { path: 'table', loadComponent: () => import('./pages/table/table').then(m => m.TableComponent) },
+      { path: 'kpis', loadComponent: () => import('./pages/kpis/kpis').then(m => m.KpisComponent) },
     ],
   },
   { path: '**', redirectTo: 'dashboard' }
