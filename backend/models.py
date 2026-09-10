@@ -30,6 +30,28 @@ class User(UserMixin, db.Model):
     google_access_token = db.Column(db.Text, nullable=True)
     google_token_expiry = db.Column(db.DateTime, nullable=True)
 
+    # Org structure
+    department_id = db.Column(db.Integer, db.ForeignKey('department.id'), nullable=True)
+    room_id = db.Column(db.Integer, db.ForeignKey('room.id'), nullable=True)
+
+
+class Department(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), unique=True, nullable=False)
+    head_user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=True)
+    head = db.relationship('User', foreign_keys=[head_user_id], backref=db.backref('headed_departments'))
+    rooms = db.relationship('Room', backref='department', cascade='all, delete-orphan')
+    users = db.relationship('User', foreign_keys='User.department_id', backref='dept_membership')
+
+
+class Room(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), nullable=False)
+    department_id = db.Column(db.Integer, db.ForeignKey('department.id'), nullable=False)
+    lead_user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=True)
+    lead = db.relationship('User', foreign_keys=[lead_user_id], backref=db.backref('led_rooms'))
+    users = db.relationship('User', foreign_keys='User.room_id', backref='room_membership')
+
 task_label = db.Table('task_label',
     db.Column('task_id', db.Integer, db.ForeignKey('task.id'), primary_key=True),
     db.Column('label_id', db.Integer, db.ForeignKey('label.id'), primary_key=True)
@@ -55,6 +77,9 @@ class Task(db.Model):
     # Assignment & Files
     assignment_status = db.Column(db.String(50), default="Accepted") # Pending, Accepted, Rejected
     file_path = db.Column(db.String(255), nullable=True) # Kept for compatibility
+
+    department_id = db.Column(db.Integer, db.ForeignKey('department.id'), nullable=True)
+    department = db.relationship('Department', backref='tasks')
     
     assignee_id = db.Column(db.Integer, db.ForeignKey('user.id'))
     assigner_id = db.Column(db.Integer, db.ForeignKey('user.id')) # Who assigned it

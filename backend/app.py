@@ -241,6 +241,22 @@ def run_migrations():
                 ))
                 conn.commit()
 
+        # Add org-structure columns (department_id / room_id)
+        def add_col_if_missing(table, col, oracle_type, other_type):
+            cols = [c['name'] for c in inspector.get_columns(table)]
+            if col not in cols:
+                with db.engine.connect() as conn:
+                    conn.execute(db.text(
+                        f"ALTER TABLE {table} ADD {col} {oracle_type}"
+                        if db.engine.dialect.name == 'oracle'
+                        else f"ALTER TABLE {table} ADD COLUMN {col} {other_type}"
+                    ))
+                    conn.commit()
+
+        add_col_if_missing('user', 'department_id', 'NUMBER', 'INTEGER')
+        add_col_if_missing('user', 'room_id', 'NUMBER', 'INTEGER')
+        add_col_if_missing('task', 'department_id', 'NUMBER', 'INTEGER')
+
         # Backfill existing tasks with UUIDs and creation records
         from backend.models import Task, User
         import uuid
